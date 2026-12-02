@@ -37,6 +37,102 @@ const GROUPS_CONFIG = [
     }
 ];
 
+const DEFAULT_MATERIALS_CONFIG = {
+    // 1. Material Padrão MV (Início Obrigatório da Apresentação)
+    defaultMvMaterial: {
+        id: 'mv_default_institutional',
+        title: 'Apresentação Institucional MV - Líder em Gestão de Saúde',
+        subtitle: 'Mais de 30 anos transformando a saúde com o ecossistema líder na América Latina, certificações internacionais e soluções de ponta a ponta.',
+        type: 'link',
+        url: 'https://mv.com.br/pt-br/institucional',
+        embedOrContent: 'Visão executiva institucional da MV: autoridade de mercado, liderança com mais de 3.000 clientes, acreditação internacional HIMSS e ecossistema integrado para toda a jornada de saúde.',
+        order: 1,
+        active: true,
+        tag: 'Institucional MV'
+    },
+    // 2. Materiais por Vertical
+    verticalMaterials: [
+        {
+            id: 'hospitalar',
+            name: 'Hospitalar (SOUL MV)',
+            verticalKey: 'hospitalar',
+            title: 'Book Comercial SOUL MV Gestão Hospitalar',
+            subtitle: 'Prontuário eletrônico PEP, PEP Móvel, Centro Cirúrgico, SADT e Gestão Clínica Integrada.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/hospitais',
+            embedOrContent: 'Solução completa para hospitais gerais e especializados: aumento de segurança clínica, acreditação HIMSS 7 e eficiência operacional.',
+            badgeClass: 'badge-vertical badge-hospitalar',
+            active: true,
+            isCustomized: false
+        },
+        {
+            id: 'operadoras',
+            name: 'Operadoras de Planos de Saúde',
+            verticalKey: 'operadoras',
+            title: 'Ecossistema MV para Operadoras & Saúde Suplementar',
+            subtitle: 'Gestão de beneficiários, autorizações TISS/TUSS, auditoria médica, regulação e controle de sinistralidade.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/operadoras',
+            embedOrContent: 'Redução de sinistralidade, automação de autorizações e conformidade regulatória plena com as exigências da ANS.',
+            badgeClass: 'badge-vertical badge-operadoras',
+            active: true,
+            isCustomized: false
+        },
+        {
+            id: 'diagnosticos',
+            name: 'Centros Diagnósticos, Clínicas & SADT',
+            verticalKey: 'diagnosticos',
+            title: 'Plataforma MV Clínicas & Centros Diagnósticos',
+            subtitle: 'Agendamento inteligente multicanal, laudos online, integração PACS/RIS e totem digital.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/centros-diagnosticos',
+            embedOrContent: 'Experiência fluida para pacientes de exames por imagem e análises laboratoriais com entrega veloz de laudos.',
+            badgeClass: 'badge-vertical badge-diagnosticos',
+            active: true,
+            isCustomized: false
+        },
+        {
+            id: 'saude_publica',
+            name: 'Saúde Pública & Gestão Municipal',
+            verticalKey: 'saude_publica',
+            title: 'Solução Integrada de Saúde Pública MV',
+            subtitle: 'Integração de UBS, ESF, UPAs, regulação de leitos, prontuário e-SUS e vigilância em saúde.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/saude-publica',
+            embedOrContent: 'Conexão em tempo real de todos os pontos de atendimento da rede pública municipal e estadual.',
+            badgeClass: 'badge-vertical badge-publica',
+            active: true,
+            isCustomized: false
+        },
+        {
+            id: 'telemedicina',
+            name: 'Telemedicina & Cuidado Digital',
+            verticalKey: 'telemedicina',
+            title: 'Plataforma MV de Telemedicina & App do Paciente',
+            subtitle: 'Videoconsultas integradas ao prontuário, prescrição digital certificada ICP-Brasil e autosserviço.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/telemedicina',
+            embedOrContent: 'Extensão do cuidado para além das paredes hospitalares com triagem digital e acompanhamento contínuo de pacientes.',
+            badgeClass: 'badge-vertical badge-telemedicina',
+            active: true,
+            isCustomized: false
+        },
+        {
+            id: 'erp_corporativo',
+            name: 'Backoffice & ERP Corporativo',
+            verticalKey: 'erp_corporativo',
+            title: 'ERP Hospitalar: Suprimentos, Custos & Faturamento',
+            subtitle: 'Custeio por paciente, gestão de farmácia hospitalar, rastreabilidade de OPME e conciliação de glosas.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/erp-saude',
+            embedOrContent: 'Visão financeira precisa em tempo real, automação de compras com suprimentos estratégicos e governança sólida.',
+            badgeClass: 'badge-vertical badge-erp',
+            active: true,
+            isCustomized: false
+        }
+    ]
+};
+
 export default class PricingMarginCalculator extends LightningElement {
     _recordId;
 
@@ -128,11 +224,40 @@ export default class PricingMarginCalculator extends LightningElement {
         instruction: ''
     };
 
+    // Configuração de Materiais (Padrão MV no início + Materiais por Vertical)
+    @track materialsConfig = JSON.parse(JSON.stringify(DEFAULT_MATERIALS_CONFIG));
+    @track editingVerticalId = null;
+    @track tempVertical = {};
+    @track isAddVerticalModalOpen = false;
+    @track newVertical = {
+        name: '',
+        title: '',
+        subtitle: '',
+        url: '',
+        embedOrContent: '',
+        type: 'link'
+    };
+
     connectedCallback() {
         window.addEventListener('online', this.updateOnlineStatus.bind(this));
         window.addEventListener('offline', this.updateOnlineStatus.bind(this));
+        this.loadMaterialsConfig();
         if (this._recordId) {
             this.loadData();
+        }
+    }
+
+    loadMaterialsConfig() {
+        try {
+            const savedGlobal = localStorage.getItem('mv_materials_config_global');
+            if (savedGlobal) {
+                const parsed = JSON.parse(savedGlobal);
+                if (parsed.defaultMvMaterial && parsed.verticalMaterials) {
+                    this.materialsConfig = parsed;
+                }
+            }
+        } catch (e) {
+            console.warn('Erro ao carregar materiais globais:', e);
         }
     }
 
@@ -163,6 +288,215 @@ export default class PricingMarginCalculator extends LightningElement {
 
     handleTabSelect(event) {
         this.currentTab = event.target.value;
+    }
+
+    goToMaterialsTab() {
+        this.currentTab = 'materials';
+    }
+
+    goToPresentationTab() {
+        this.currentTab = 'presentation';
+    }
+
+    // ==========================================
+    // CONFIGURAÇÃO DE MATERIAIS COMERCIAIS (AÇÕES)
+    // ==========================================
+
+    handleDefaultMvFieldChange(event) {
+        const field = event.target.dataset.field;
+        let value = event.detail.value !== undefined ? event.detail.value : event.target.value;
+        if (event.target.type === 'checkbox') {
+            value = event.target.checked;
+        }
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            defaultMvMaterial: {
+                ...this.materialsConfig.defaultMvMaterial,
+                [field]: value
+            }
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    handleResetDefaultMvMaterial() {
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            defaultMvMaterial: JSON.parse(JSON.stringify(DEFAULT_MATERIALS_CONFIG.defaultMvMaterial))
+        };
+        this.saveMaterialsConfigSilently();
+        this.showToast('Restaurado', 'O Material Padrão MV foi restaurado para a configuração de fábrica.', 'info');
+    }
+
+    handleToggleVerticalActive(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        if (!vId) return;
+
+        const updatedList = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === vId) {
+                return { ...v, active: !v.active };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updatedList
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    handleStartEditVertical(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const target = (this.materialsConfig.verticalMaterials || []).find(v => v.id === vId);
+        if (target) {
+            this.editingVerticalId = vId;
+            this.tempVertical = JSON.parse(JSON.stringify(target));
+        }
+    }
+
+    handleCancelEditVertical() {
+        this.editingVerticalId = null;
+        this.tempVertical = {};
+    }
+
+    handleTempVerticalFieldChange(event) {
+        const field = event.target.dataset.field;
+        const value = event.detail.value !== undefined ? event.detail.value : event.target.value;
+        this.tempVertical = {
+            ...this.tempVertical,
+            [field]: value
+        };
+    }
+
+    handleSaveVerticalEdit() {
+        if (!this.editingVerticalId) return;
+
+        const updatedList = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === this.editingVerticalId) {
+                return {
+                    ...this.tempVertical,
+                    isCustomized: true
+                };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updatedList
+        };
+        this.editingVerticalId = null;
+        this.tempVertical = {};
+        this.saveMaterialsConfigSilently();
+        this.showToast('Material da Vertical Salvo', 'O material da vertical foi atualizado com sucesso.', 'success');
+    }
+
+    handleResetVerticalMaterial(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const factory = DEFAULT_MATERIALS_CONFIG.verticalMaterials.find(v => v.id === vId);
+        if (factory) {
+            const updatedList = (this.materialsConfig.verticalMaterials || []).map(v => {
+                if (v.id === vId) {
+                    return JSON.parse(JSON.stringify(factory));
+                }
+                return v;
+            });
+            this.materialsConfig = {
+                ...this.materialsConfig,
+                verticalMaterials: updatedList
+            };
+            this.saveMaterialsConfigSilently();
+            this.showToast('Vertical Restaurada', `O material da vertical "${factory.name}" foi restaurado para o padrão original.`, 'info');
+        }
+    }
+
+    handleDeleteCustomVertical(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const updatedList = (this.materialsConfig.verticalMaterials || []).filter(v => v.id !== vId);
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updatedList
+        };
+        this.saveMaterialsConfigSilently();
+        this.showToast('Vertical Removida', 'A vertical personalizada foi excluída da configuração.', 'info');
+    }
+
+    handleOpenAddVerticalModal() {
+        this.newVertical = {
+            name: '',
+            title: '',
+            subtitle: '',
+            url: '',
+            embedOrContent: '',
+            type: 'link'
+        };
+        this.isAddVerticalModalOpen = true;
+    }
+
+    handleCloseAddVerticalModal() {
+        this.isAddVerticalModalOpen = false;
+    }
+
+    handleNewVerticalFieldChange(event) {
+        const field = event.target.dataset.field;
+        const value = event.detail.value !== undefined ? event.detail.value : event.target.value;
+        this.newVertical = {
+            ...this.newVertical,
+            [field]: value
+        };
+    }
+
+    handleSaveNewVertical() {
+        if (!this.newVertical.name || !this.newVertical.title) {
+            this.showToast('Campos Obrigatórios', 'Informe o Nome da Vertical e o Título do Material.', 'warning');
+            return;
+        }
+
+        const id = 'custom_vert_' + Date.now();
+        const created = {
+            id,
+            name: this.newVertical.name.trim(),
+            verticalKey: id,
+            title: this.newVertical.title.trim(),
+            subtitle: (this.newVertical.subtitle || '').trim(),
+            url: (this.newVertical.url || '').trim(),
+            embedOrContent: (this.newVertical.embedOrContent || '').trim(),
+            type: this.newVertical.type || 'link',
+            badgeClass: 'badge-vertical badge-custom',
+            active: true,
+            isCustomized: true,
+            isUserCreated: true
+        };
+
+        const list = [...(this.materialsConfig.verticalMaterials || []), created];
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: list
+        };
+
+        this.isAddVerticalModalOpen = false;
+        this.saveMaterialsConfigSilently();
+        this.showToast('Nova Vertical Adicionada', `A vertical "${created.name}" foi incluída na lista de materiais.`, 'success');
+    }
+
+    saveMaterialsConfigSilently() {
+        try {
+            localStorage.setItem('mv_materials_config_global', JSON.stringify(this.materialsConfig));
+            this.saveDraftSilently();
+        } catch (e) {
+            console.warn('Erro ao persistir materiais:', e);
+        }
+    }
+
+    handleSaveAllMaterialsConfig() {
+        this.saveMaterialsConfigSilently();
+        this.showToast('Configuração de Materiais Salva', 'Todos os materiais comerciais foram salvos com sucesso e aplicados à proposta.', 'success');
+    }
+
+    handleResetAllMaterialsToFactory() {
+        this.materialsConfig = JSON.parse(JSON.stringify(DEFAULT_MATERIALS_CONFIG));
+        this.saveMaterialsConfigSilently();
+        this.showToast('Materiais Restaurados', 'Todos os materiais e verticais foram redefinidos para os padrões de fábrica da MV.', 'info');
     }
 
     loadData() {
@@ -206,6 +540,9 @@ export default class PricingMarginCalculator extends LightningElement {
                             }
                             if (parsedDraft.presentationState) {
                                 this.presentationState = { ...this.presentationState, ...parsedDraft.presentationState };
+                            }
+                            if (parsedDraft.materialsConfig) {
+                                this.materialsConfig = parsedDraft.materialsConfig;
                             }
                             this.hasLocalDraft = true;
                         } catch (e) {
@@ -385,6 +722,68 @@ export default class PricingMarginCalculator extends LightningElement {
             { label: 'CAPEX (Investimento Único)', value: 'CAPEX' },
             { label: 'OPEX (Mensal Recorrente)', value: 'OPEX' }
         ];
+    }
+
+    get materialTypeOptions() {
+        return [
+            { label: 'Link / URL Externa (Apresentação, PDF, Drive)', value: 'link' },
+            { label: 'Conteúdo Textual / Resumo Executivo', value: 'content' }
+        ];
+    }
+
+    get isMaterialsTab() {
+        return this.currentTab === 'materials';
+    }
+
+    get defaultMvMaterial() {
+        return this.materialsConfig?.defaultMvMaterial || DEFAULT_MATERIALS_CONFIG.defaultMvMaterial;
+    }
+
+    get verticalMaterialsList() {
+        const list = this.materialsConfig?.verticalMaterials || DEFAULT_MATERIALS_CONFIG.verticalMaterials;
+        return list.map(v => {
+            const isEditing = this.editingVerticalId === v.id;
+            return {
+                ...v,
+                isEditing,
+                cardClass: `vertical-card ${v.active ? 'is-active' : 'is-inactive'}`,
+                toggleLabel: v.active ? 'Ativo na Proposta' : 'Inativo',
+                toggleVariant: v.active ? 'brand' : 'neutral',
+                badgeText: v.name,
+                hasUrl: Boolean(v.url)
+            };
+        });
+    }
+
+    get activeMaterialsForPresentation() {
+        const result = [];
+        const def = this.materialsConfig?.defaultMvMaterial;
+        if (def && def.active) {
+            result.push({
+                ...def,
+                isMvStandard: true,
+                displayOrder: 1,
+                badgeClass: 'badge-mv-standard',
+                badgeText: 'Padrão MV Obrigatório (Abertura)'
+            });
+        }
+
+        const verticals = this.materialsConfig?.verticalMaterials || [];
+        verticals.filter(v => v.active).forEach((v, idx) => {
+            result.push({
+                ...v,
+                isMvStandard: false,
+                displayOrder: idx + 2,
+                badgeClass: v.badgeClass || 'badge-vertical',
+                badgeText: v.name
+            });
+        });
+
+        return result;
+    }
+
+    get hasActiveMaterials() {
+        return this.activeMaterialsForPresentation.length > 0;
     }
 
     get currentItems() {
@@ -1077,6 +1476,7 @@ export default class PricingMarginCalculator extends LightningElement {
                 selectedQuoteId: this.selectedQuoteId,
                 scenarios: this.scenarios,
                 presentationState: this.presentationState,
+                materialsConfig: this.materialsConfig,
                 quotesData: this.quotesData,
                 savedAt: new Date().toISOString()
             };
@@ -1215,9 +1615,17 @@ export default class PricingMarginCalculator extends LightningElement {
             `  • ${g.type}: Tabela ${g.listFormatted} | Desc. ${g.discountPercent}% -> Proposto: ${g.revenueFormatted}`
         ).join('\n');
 
+        const activeMats = this.activeMaterialsForPresentation || [];
+        const materialsText = activeMats.length > 0 ? activeMats.map(m => {
+            const tag = m.isMvStandard ? '[PADRÃO MV - ABERTURA]' : `[VERTICAL: ${m.name}]`;
+            const urlLine = m.url ? `\n    Acessar Material: ${m.url}` : '';
+            const desc = m.embedOrContent || m.subtitle || '';
+            return `• ${tag} ${m.title}${urlLine}\n    ${desc}`;
+        }).join('\n\n') : 'Nenhum material anexado.';
+
         const textToCopy = `================================================
 ${this.presentationState.title.toUpperCase()}
-================================================
+===============================================
 Validade da Proposta: ${this.presentationState.validity}
 Cotação Referência: ${this.activeQuoteSummaryName}
 Cenário Aplicado: ${this.activeScenarioTitle}
@@ -1244,6 +1652,10 @@ VISÃO EXECUTIVA DE ESCOPO (CAPEX & OPEX):
     OPEX: ${summary.totalOpexWithOptionalsFormatted}
 ------------------------------------------------
 
+MATERIAIS E ANEXOS COMERCIAIS (PADRÃO MV & VERTICAIS):
+${materialsText}
+
+------------------------------------------------
 CATEGORIZAÇÃO DOS PRODUTOS & MÓDULOS:
 ${categoryLines}
 
@@ -1416,6 +1828,36 @@ ${this.presentationState.notes}
 
     generatePrintProposalHtml(autoPrint = true) {
         const summary = this.activeSummary || {};
+
+        const activeMats = this.activeMaterialsForPresentation || [];
+        const materialsCardsHtml = activeMats.map(m => {
+            const isMv = m.isMvStandard;
+            const borderCol = isMv ? '#008c77' : '#214b63';
+            const bgCol = isMv ? '#f4faf9' : '#f8fafc';
+            const badgeBg = isMv ? '#008c77' : '#214b63';
+            const linkHtml = m.url ? `<a href="${m.url}" target="_blank" style="display: inline-block; margin-top: 6px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600;">&#128279; Acessar Apresentação / Material &rarr;</a>` : '';
+            const desc = m.embedOrContent || m.subtitle || '';
+
+            return `
+                <div style="border: 1px solid #d8e6e4; border-left: 4px solid ${borderCol}; border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; background: ${bgCol};">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="background: ${badgeBg}; color: #ffffff; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px;">${m.badgeText}</span>
+                        <span style="font-size: 10px; color: #718894; font-weight: 600;">Anexo #${m.displayOrder}</span>
+                    </div>
+                    <div style="font-size: 13px; font-weight: 700; color: #162e3d; margin-bottom: 3px;">${m.title}</div>
+                    ${desc ? `<div style="font-size: 11.5px; color: #435b66; line-height: 1.45;">${desc}</div>` : ''}
+                    ${linkHtml}
+                </div>
+            `;
+        }).join('');
+
+        const materialsSectionHtml = activeMats.length > 0 ? `
+            <div class="section-heading">Materiais &amp; Anexos Comerciais (Institucional MV &amp; Verticais)</div>
+            <div style="margin-bottom: 18px;">
+                ${materialsCardsHtml}
+            </div>
+        ` : '';
+
         const groupRows = (this.revenueGroupSummary || []).map(g => `
             <tr>
                 <td style="padding: 10px 12px; border-bottom: 1px solid #edf4f5; font-weight: 600; color: #162e3d;">
@@ -1783,6 +2225,8 @@ ${this.presentationState.notes}
             ${(this.presentationState.executiveSummary || '').replace(/\n/g, '<br/>')}
         </div>
 
+        ${materialsSectionHtml}
+
         <div class="kpi-grid">
             <div class="kpi-card">
                 <div class="kpi-label">Investimento Tabela</div>
@@ -1883,12 +2327,13 @@ ${this.presentationState.notes}
                 selectedQuoteId: this.selectedQuoteId,
                 scenarios: this.scenarios,
                 presentationState: this.presentationState,
+                materialsConfig: this.materialsConfig,
                 quotesData: this.quotesData,
                 savedAt: new Date().toISOString()
             };
             localStorage.setItem(this.storageKey, JSON.stringify(draftPayload));
             this.hasLocalDraft = true;
-            this.showToast('Rascunho Salvo Localmente', 'Preços, cenários e textos da apresentação foram salvos no dispositivo.', 'success');
+            this.showToast('Rascunho Salvo Localmente', 'Preços, cenários, materiais e textos da apresentação foram salvos no dispositivo.', 'success');
         } catch (err) {
             this.showToast('Erro ao Salvar Rascunho', err.message, 'error');
         }
