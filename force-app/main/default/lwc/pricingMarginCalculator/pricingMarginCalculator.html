@@ -330,13 +330,12 @@
                                                             <thead>
                                                                 <tr class="slds-line-height_reset">
                                                                     <th scope="col" style="width: 4%;"></th>
-                                                                    <th scope="col" style="width: 25%;">Produto / Módulo</th>
+                                                                    <th scope="col" style="width: 33%;">Produto / Módulo</th>
                                                                     <th scope="col" style="width: 14%;">Categoria</th>
-                                                                    <th scope="col" style="width: 11%;">Tipo Cobrança</th>
                                                                     <th scope="col" style="width: 6%;">Qtd</th>
-                                                                    <th scope="col" style="width: 11%;">Preço Tabela</th>
+                                                                    <th scope="col" style="width: 12%;">Preço Tabela</th>
                                                                     <th scope="col" style="width: 11%;">% Desconto</th>
-                                                                    <th scope="col" style="width: 11%;">Preço Praticado</th>
+                                                                    <th scope="col" style="width: 13%;">Preço Praticado</th>
                                                                     <th scope="col" style="width: 5%;">Margem</th>
                                                                     <th scope="col" style="width: 2%;"></th>
                                                                 </tr>
@@ -435,6 +434,7 @@
                                                                                 </template>
 
                                                                                 <span class={item.badgeClass}>{item.revenueType}</span>
+                                                                                <span class={item.chargeBadgeClass} style="margin-left: 4px;">{item.chargeLabel}</span>
                                                                             </template>
                                                                         </td>
 
@@ -449,20 +449,6 @@
                                                                                 onchange={handleItemCategoryChange}
                                                                                 class="compact-category-combo"
                                                                                 title="Mover produto para outra categoria">
-                                                                            </lightning-combobox>
-                                                                        </td>
-
-                                                                        <!-- TIPO DE COBRANÇA (CAPEX / OPEX) -->
-                                                                        <td>
-                                                                            <lightning-combobox
-                                                                                label="Tipo Cobrança"
-                                                                                variant="label-hidden"
-                                                                                value={item.chargeType}
-                                                                                options={chargeTypeOptions}
-                                                                                data-id={item.id}
-                                                                                onchange={handleItemChargeTypeChange}
-                                                                                class="compact-charge-combo"
-                                                                                title="Classificação de investimento: CAPEX (Único) ou OPEX (Recorrente)">
                                                                             </lightning-combobox>
                                                                         </td>
 
@@ -1140,7 +1126,7 @@
                 <header class="slds-modal__header modal-header-brand">
                     <lightning-button-icon icon-name="utility:close" alternative-text="Fechar" class="slds-modal__close" onclick={handleCloseAddProductModal}></lightning-button-icon>
                     <h2 class="slds-text-heading_medium slds-hyphenate">Adicionar Produto ao Escopo</h2>
-                    <p class="slds-var-m-top_x-small text-muted">Defina o módulo e sua respectiva categoria de escopo e tipo de cobrança.</p>
+                    <p class="slds-var-m-top_x-small text-muted">Defina o módulo e sua respectiva categoria de escopo no projeto.</p>
                 </header>
                 <div class="slds-modal__content slds-var-p-around_medium">
                     <lightning-layout multiple-rows="true">
@@ -1154,19 +1140,16 @@
                             <lightning-combobox label="Categoria de Escopo" value={newProduct.category} options={categoryOptions} data-field="category" onchange={handleNewProductFieldChange} required></lightning-combobox>
                         </lightning-layout-item>
                         <lightning-layout-item size="6" class="slds-var-m-bottom_small">
-                            <lightning-combobox label="Tipo de Investimento" value={newProduct.chargeType} options={chargeTypeOptions} data-field="chargeType" onchange={handleNewProductFieldChange} required></lightning-combobox>
-                        </lightning-layout-item>
-                        <lightning-layout-item size="6" class="slds-var-p-right_small slds-var-m-bottom_small">
                             <lightning-combobox label="Linha de Receita" value={newProduct.revenueType} options={revenueTypeOptions} data-field="revenueType" onchange={handleNewProductFieldChange}></lightning-combobox>
                         </lightning-layout-item>
-                        <lightning-layout-item size="6" class="slds-var-m-bottom_small">
+                        <lightning-layout-item size="4" class="slds-var-p-right_small">
                             <lightning-input type="number" label="Quantidade" value={newProduct.quantity} min="1" data-field="quantity" onchange={handleNewProductFieldChange}></lightning-input>
                         </lightning-layout-item>
-                        <lightning-layout-item size="6" class="slds-var-p-right_small">
-                            <lightning-input type="number" formatter="currency" step="0.01" label="Preço de Tabela Unitário (R$)" value={newProduct.listPrice} data-field="listPrice" onchange={handleNewProductFieldChange}></lightning-input>
+                        <lightning-layout-item size="4" class="slds-var-p-right_small">
+                            <lightning-input type="number" formatter="currency" step="0.01" label="Preço de Tabela (R$)" value={newProduct.listPrice} data-field="listPrice" onchange={handleNewProductFieldChange}></lightning-input>
                         </lightning-layout-item>
-                        <lightning-layout-item size="6">
-                            <lightning-input type="number" formatter="currency" step="0.01" label="Custo Estimado Unitário (R$)" value={newProduct.cost} data-field="cost" onchange={handleNewProductFieldChange}></lightning-input>
+                        <lightning-layout-item size="4">
+                            <lightning-input type="number" formatter="currency" step="0.01" label="Custo Estimado (R$)" value={newProduct.cost} data-field="cost" onchange={handleNewProductFieldChange}></lightning-input>
                         </lightning-layout-item>
                     </lightning-layout>
                 </div>

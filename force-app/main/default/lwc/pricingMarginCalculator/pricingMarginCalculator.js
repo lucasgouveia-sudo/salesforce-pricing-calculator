@@ -945,10 +945,15 @@ export default class PricingMarginCalculator extends LightningElement {
         if (event.target.type === 'number') {
             value = Number(value);
         }
-        this.newProduct = {
+        const updated = {
             ...this.newProduct,
             [field]: value
         };
+        if (field === 'revenueType') {
+            const rt = (value || '').toLowerCase();
+            updated.chargeType = (rt.includes('manuten') || rt.includes('mensal') || rt.includes('saas') || rt.includes('suporte')) ? 'OPEX' : 'CAPEX';
+        }
+        this.newProduct = updated;
     }
 
     handleSaveNewProduct() {
