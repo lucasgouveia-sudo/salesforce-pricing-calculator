@@ -183,7 +183,26 @@ export default class PricingMarginCalculator extends LightningElement {
                         try {
                             const parsedDraft = JSON.parse(localDraft);
                             if (parsedDraft.scenarios) {
-                                this.scenarios = parsedDraft.scenarios;
+                                const activeQuote = this.quotesData.find(q => q.quoteId === this.selectedQuoteId);
+                                const rawQuoteItems = (activeQuote && activeQuote.items) ? activeQuote.items : [];
+
+                                const repairedScenarios = {};
+                                Object.keys(parsedDraft.scenarios).forEach(key => {
+                                    repairedScenarios[key] = (parsedDraft.scenarios[key] || []).map(savedItem => {
+                                        const quoteMatch = rawQuoteItems.find(qi => qi.id === savedItem.id);
+                                        if (quoteMatch) {
+                                            // Se o item do rascunho estiver com preço de tabela zerado, restaura da cotação real
+                                            if ((!savedItem.listPrice || Number(savedItem.listPrice) <= 0) && quoteMatch.listPrice > 0) {
+                                                savedItem.listPrice = quoteMatch.listPrice;
+                                            }
+                                            if ((!savedItem.unitPrice || Number(savedItem.unitPrice) <= 0) && quoteMatch.unitPrice > 0) {
+                                                savedItem.unitPrice = quoteMatch.unitPrice;
+                                            }
+                                        }
+                                        return this.normalizeItem(savedItem);
+                                    });
+                                });
+                                this.scenarios = repairedScenarios;
                             }
                             if (parsedDraft.presentationState) {
                                 this.presentationState = { ...this.presentationState, ...parsedDraft.presentationState };
@@ -262,14 +281,43 @@ export default class PricingMarginCalculator extends LightningElement {
         it.productName = it.effectiveName;
         it.name = it.effectiveName;
 
-        it.listPrice = it.listPrice !== undefined && it.listPrice !== null ? Number(it.listPrice) : (Number(it.unitPrice) || 0);
-        it.unitPrice = it.unitPrice !== undefined && it.unitPrice !== null ? Number(it.unitPrice) : 0;
-        it.quantity = it.quantity !== undefined && it.quantity !== null ? Number(it.quantity) : 1;
-        it.discountPercent = it.discountPercent !== undefined && it.discountPercent !== null ? Number(it.discountPercent) : 0;
-        it.cost = it.cost !== undefined && it.cost !== null ? Number(it.cost) : Number((it.listPrice * 0.40).toFixed(2));
-        it.totalPrice = it.unitPrice * it.quantity;
-        it.totalCost = it.cost * it.quantity;
-        it.totalMargin = it.totalPrice - it.totalCost;
+        let listPrice = (it.listPrice !== undefined && it.listPrice !== null) ? Number(it.listPrice) : 0;
+        let unitPrice = (it.unitPrice !== undefined && it.unitPrice !== null) ? Number(it.unitPrice) : 0;
+        let disc = (it.discountPercent !== undefined && it.discountPercent !== null) ? Number(it.discountPercent) : 0;
+        const qty = (it.quantity !== undefined && it.quantity !== null && Number(it.quantity) > 0) ? Number(it.quantity) : 1;
+
+        // Se listPrice for 0 mas unitPrice existir, recupera o preço de tabela base
+        if (listPrice <= 0 && unitPrice > 0) {
+            if (disc > 0 && disc < 100) {
+                listPrice = Number((unitPrice / (1 - (disc / 100))).toFixed(2));
+            } else {
+                listPrice = unitPrice;
+            }
+        }
+
+        // Se unitPrice for 0 mas listPrice > 0, calcula unitPrice
+        if (unitPrice <= 0 && listPrice > 0) {
+            unitPrice = Number((listPrice * (1 - (disc / 100))).toFixed(2));
+        }
+
+        // Se discountPercent for 0 mas unitPrice < listPrice, calcula o desconto percentual
+        if (disc === 0 && listPrice > 0 && unitPrice > 0 && unitPrice < listPrice) {
+            disc = Number((((listPrice - unitPrice) / listPrice) * 100).toFixed(2));
+        }
+
+        it.listPrice = listPrice;
+        it.unitPrice = unitPrice;
+        it.discountPercent = disc;
+        it.quantity = qty;
+
+        const cost = (it.cost !== undefined && it.cost !== null && Number(it.cost) > 0)
+            ? Number(it.cost)
+            : Number(((listPrice > 0 ? listPrice : unitPrice) * 0.40).toFixed(2));
+        it.cost = cost;
+
+        it.totalPrice = Number((it.unitPrice * qty).toFixed(2));
+        it.totalCost = Number((cost * qty).toFixed(2));
+        it.totalMargin = Number((it.totalPrice - it.totalCost).toFixed(2));
         it.marginPercent = it.totalPrice > 0 ? Number(((it.totalMargin / it.totalPrice) * 100).toFixed(2)) : 0;
         return it;
     }
@@ -1071,24 +1119,42 @@ export default class PricingMarginCalculator extends LightningElement {
 
     recalculateItem(item, newDiscount, newUnitPrice) {
         const updated = { ...item };
-        const listPrice = updated.listPrice || 0;
-        const cost = updated.cost || 0;
-        const qty = updated.quantity || 1;
+        let listPrice = (updated.listPrice !== undefined && updated.listPrice !== null) ? Number(updated.listPrice) : 0;
+        let unitPrice = (updated.unitPrice !== undefined && updated.unitPrice !== null) ? Number(updated.unitPrice) : 0;
+        const qty = (updated.quantity !== undefined && updated.quantity !== null && Number(updated.quantity) > 0) ? Number(updated.quantity) : 1;
 
-        if (newDiscount !== null && newDiscount !== undefined) {
-            updated.discountPercent = parseFloat(newDiscount) || 0;
-            updated.unitPrice = Number((listPrice * (1 - (updated.discountPercent / 100))).toFixed(2));
-        } else if (newUnitPrice !== null && newUnitPrice !== undefined) {
-            updated.unitPrice = parseFloat(newUnitPrice) || 0;
+        // Se o preço de tabela base for 0 mas houver preço praticado, fixa o praticado como base
+        if (listPrice <= 0 && unitPrice > 0) {
+            listPrice = unitPrice;
+            updated.listPrice = listPrice;
+        }
+
+        if (newDiscount !== null && newDiscount !== undefined && newDiscount !== '') {
+            const disc = Math.max(0, Math.min(100, parseFloat(newDiscount) || 0));
+            updated.discountPercent = Number(disc.toFixed(2));
             if (listPrice > 0) {
-                const disc = ((listPrice - updated.unitPrice) / listPrice) * 100;
+                updated.unitPrice = Number((listPrice * (1 - (disc / 100))).toFixed(2));
+            }
+        } else if (newUnitPrice !== null && newUnitPrice !== undefined && newUnitPrice !== '') {
+            const price = Math.max(0, parseFloat(newUnitPrice) || 0);
+            updated.unitPrice = Number(price.toFixed(2));
+            if (listPrice > 0) {
+                const disc = ((listPrice - price) / listPrice) * 100;
                 updated.discountPercent = Number(Math.max(disc, 0).toFixed(2));
+            } else if (price > 0) {
+                updated.listPrice = price;
+                updated.discountPercent = 0;
             }
         }
 
-        updated.totalPrice = updated.unitPrice * qty;
-        updated.totalCost = cost * qty;
-        updated.totalMargin = updated.totalPrice - updated.totalCost;
+        const cost = (updated.cost !== undefined && updated.cost !== null && Number(updated.cost) > 0)
+            ? Number(updated.cost)
+            : Number(((listPrice > 0 ? listPrice : updated.unitPrice) * 0.40).toFixed(2));
+        updated.cost = cost;
+
+        updated.totalPrice = Number((updated.unitPrice * qty).toFixed(2));
+        updated.totalCost = Number((cost * qty).toFixed(2));
+        updated.totalMargin = Number((updated.totalPrice - updated.totalCost).toFixed(2));
         updated.marginPercent = updated.totalPrice > 0 
             ? Number(((updated.totalMargin / updated.totalPrice) * 100).toFixed(2)) 
             : 0;
@@ -1098,23 +1164,24 @@ export default class PricingMarginCalculator extends LightningElement {
 
     handleItemDiscountChange(event) {
         const itemId = event.target.dataset.id;
-        const discountVal = event.detail.value;
+        const discountVal = event.detail.value !== undefined ? event.detail.value : event.target.value;
         this.updateItemInScenario(itemId, discountVal, null);
     }
 
     handleItemPriceChange(event) {
         const itemId = event.target.dataset.id;
-        const priceVal = event.detail.value;
+        const priceVal = event.detail.value !== undefined ? event.detail.value : event.target.value;
         this.updateItemInScenario(itemId, null, priceVal);
     }
 
     updateItemInScenario(itemId, discountVal, priceVal) {
-        const currentList = this.scenarios[this.activeScenarioKey];
+        const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
         const index = currentList.findIndex(it => it.id === itemId);
         if (index !== -1) {
             const updated = this.recalculateItem(currentList[index], discountVal, priceVal);
             currentList[index] = updated;
-            this.scenarios = { ...this.scenarios, [this.activeScenarioKey]: [...currentList] };
+            this.scenarios = { ...this.scenarios, [this.activeScenarioKey]: currentList };
+            this.saveDraftSilently();
         }
     }
 
@@ -1840,11 +1907,13 @@ ${this.presentationState.notes}
             return;
         }
 
-        const itemsToUpdate = (this.currentItems || []).map(it => ({
-            id: it.id,
-            unitPrice: it.unitPrice,
-            discountPercent: it.discountPercent
-        }));
+        const itemsToUpdate = (this.currentItems || [])
+            .filter(it => it.id && !it.id.startsWith('item_custom_'))
+            .map(it => ({
+                id: it.id,
+                unitPrice: it.unitPrice,
+                discountPercent: it.discountPercent
+            }));
 
         this.isLoading = true;
         savePricingChanges({ quoteId: this.selectedQuoteId, itemsToUpdate })

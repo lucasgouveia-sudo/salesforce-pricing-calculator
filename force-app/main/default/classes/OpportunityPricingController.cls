@@ -35,8 +35,8 @@ public with sharing class OpportunityPricingController {
             List<Quote> quotes = [
                 SELECT Id, Name, QuoteNumber, Status, IsSyncing,
                     (SELECT Id, LineNumber, PricebookEntry.Product2.Name,
-                            Quantity, UnitPrice, ListPrice, Discount, TotalPrice,
-                            PricebookEntry.Product2.Family
+                            Quantity, UnitPrice, ListPrice, Discount, TotalPrice, Subtotal,
+                            PricebookEntry.UnitPrice, PricebookEntry.Product2.Family
                      FROM QuoteLineItems
                      ORDER BY LineNumber ASC)
                 FROM Quote
@@ -65,18 +65,60 @@ public with sharing class OpportunityPricingController {
                         ? qli.PricebookEntry.Product2.Family
                         : 'Licenciamento';
 
-                    item.quantity = qli.Quantity != null ? qli.Quantity : 1;
-                    item.listPrice = qli.ListPrice != null ? qli.ListPrice : qli.UnitPrice;
-                    item.unitPrice = qli.UnitPrice != null ? qli.UnitPrice : 0;
-                    item.discountPercent = qli.Discount != null ? qli.Discount : 0;
+                    Decimal qty = (qli.Quantity != null && qli.Quantity > 0) ? qli.Quantity : 1;
+                    item.quantity = qty;
+
+                    // Identifica Preço Tabela / Base real
+                    Decimal basePrice = 0;
+                    if (qli.ListPrice != null && qli.ListPrice > 0) {
+                        basePrice = qli.ListPrice;
+                    } else if (qli.PricebookEntry != null && qli.PricebookEntry.UnitPrice != null && qli.PricebookEntry.UnitPrice > 0) {
+                        basePrice = qli.PricebookEntry.UnitPrice;
+                    } else if (qli.Subtotal != null && qli.Subtotal > 0 && qty > 0) {
+                        basePrice = qli.Subtotal / qty;
+                    } else if (qli.UnitPrice != null && qli.UnitPrice > 0) {
+                        if (qli.Discount != null && qli.Discount > 0 && qli.Discount < 100) {
+                            basePrice = qli.UnitPrice / (1 - (qli.Discount / 100));
+                        } else {
+                            basePrice = qli.UnitPrice;
+                        }
+                    } else if (qli.TotalPrice != null && qli.TotalPrice > 0 && qty > 0) {
+                        basePrice = qli.TotalPrice / qty;
+                    }
+
+                    // Identifica Preço Praticado
+                    Decimal unitP = 0;
+                    if (qli.UnitPrice != null && qli.UnitPrice > 0) {
+                        unitP = qli.UnitPrice;
+                    } else if (basePrice > 0) {
+                        Decimal dPercent = (qli.Discount != null) ? qli.Discount : 0;
+                        unitP = basePrice * (1 - (dPercent / 100));
+                    }
+
+                    // Se basePrice ainda for 0 mas unitPrice existir, assume unitPrice como base
+                    if (basePrice <= 0 && unitP > 0) {
+                        basePrice = unitP;
+                    }
+
+                    // Identifica Desconto Percentual
+                    Decimal disc = 0;
+                    if (qli.Discount != null && qli.Discount > 0) {
+                        disc = qli.Discount;
+                    } else if (basePrice > 0 && unitP > 0 && unitP < basePrice) {
+                        disc = (((basePrice - unitP) / basePrice) * 100).setScale(2);
+                    }
+
+                    item.listPrice = basePrice.setScale(2);
+                    item.unitPrice = unitP.setScale(2);
+                    item.discountPercent = disc.setScale(2);
 
                     // Estimativa padrão de custo de 40%
-                    item.cost = item.listPrice * 0.40;
+                    item.cost = (item.listPrice > 0 ? item.listPrice * 0.40 : item.unitPrice * 0.40).setScale(2);
 
                     // Cálculos
-                    item.totalPrice = item.unitPrice * item.quantity;
-                    item.totalCost = item.cost * item.quantity;
-                    item.totalMargin = item.totalPrice - item.totalCost;
+                    item.totalPrice = (item.unitPrice * item.quantity).setScale(2);
+                    item.totalCost = (item.cost * item.quantity).setScale(2);
+                    item.totalMargin = (item.totalPrice - item.totalCost).setScale(2);
                     item.marginPercent = item.totalPrice > 0 
                         ? ((item.totalMargin / item.totalPrice) * 100).setScale(2) 
                         : 0;
