@@ -371,7 +371,9 @@
                                                                                             variant="label-hidden"
                                                                                             value={item.tempNameValue}
                                                                                             placeholder="Nome para apresentação"
+                                                                                            data-id={item.id}
                                                                                             onchange={handleTempNameChange}
+                                                                                            onkeydown={handleNameInputKeyDown}
                                                                                             class="inline-name-input slds-var-m-right_xx-small">
                                                                                         </lightning-input>
                                                                                         <lightning-button-icon

@@ -846,7 +846,7 @@ export default class PricingMarginCalculator extends LightningElement {
 
     handleStartEditName(event) {
         event.stopPropagation();
-        const id = event.target.dataset.id;
+        const id = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
         const currentList = this.scenarios[this.activeScenarioKey] || [];
         const item = currentList.find(it => it.id === id);
         this.editingItemNameId = id;
@@ -857,9 +857,17 @@ export default class PricingMarginCalculator extends LightningElement {
         this.tempEditingName = event.detail.value !== undefined ? event.detail.value : event.target.value;
     }
 
+    handleNameInputKeyDown(event) {
+        if (event.key === 'Enter') {
+            this.handleSaveItemName(event);
+        } else if (event.key === 'Escape') {
+            this.handleCancelEditName(event);
+        }
+    }
+
     handleSaveItemName(event) {
-        event.stopPropagation();
-        const id = event.target.dataset.id || this.editingItemNameId;
+        if (event) event.stopPropagation();
+        const id = event?.currentTarget?.dataset?.id || event?.target?.dataset?.id || this.editingItemNameId;
         if (!id) return;
 
         const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
@@ -874,7 +882,7 @@ export default class PricingMarginCalculator extends LightningElement {
                 [this.activeScenarioKey]: currentList
             };
             this.saveDraftSilently();
-            this.showToast('Nome Atualizado', `Nome de apresentação salvo: "${item.effectiveName}".`, 'success');
+            this.showToast('Nome Atualizado', `Nome de apresentação salvo: "${currentList[idx].effectiveName}".`, 'success');
         }
         this.editingItemNameId = null;
         this.tempEditingName = '';
@@ -887,8 +895,8 @@ export default class PricingMarginCalculator extends LightningElement {
     }
 
     handleResetItemName(event) {
-        event.stopPropagation();
-        const id = event.target.dataset.id;
+        if (event) event.stopPropagation();
+        const id = event?.currentTarget?.dataset?.id || event?.target?.dataset?.id;
         if (!id) return;
 
         const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
@@ -902,7 +910,7 @@ export default class PricingMarginCalculator extends LightningElement {
                 [this.activeScenarioKey]: currentList
             };
             this.saveDraftSilently();
-            this.showToast('Nome Restaurado', `O produto voltou ao nome original "${item.originalProductName}".`, 'info');
+            this.showToast('Nome Restaurado', `O produto voltou ao nome original "${currentList[idx].originalProductName}".`, 'info');
         }
         if (this.editingItemNameId === id) {
             this.editingItemNameId = null;
@@ -1124,7 +1132,10 @@ export default class PricingMarginCalculator extends LightningElement {
     copyProposalText() {
         const summary = this.activeSummary;
         const categoryLines = (this.presentationGroups || []).map(g => {
-            const itemLines = (g.items || []).map(it => `    - ${it.name} (${it.chargeLabel}): ${it.totalPriceFormatted}`).join('\n');
+            const itemLines = (g.items || []).map(it => {
+                const displayNameStr = it.hasCustomName ? `${it.effectiveName} [Original: ${it.originalProductName}]` : (it.effectiveName || it.name);
+                return `    - ${displayNameStr} (${it.chargeLabel}): ${it.totalPriceFormatted}`;
+            }).join('\n');
             return `• ${g.label.toUpperCase()} (${g.itemsCount} itens)\n  Subtotais: CAPEX: ${g.capexFormatted} | OPEX: ${g.opexFormatted}\n${itemLines || '    (Nenhum produto)'}`;
         }).join('\n\n');
 
