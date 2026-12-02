@@ -237,85 +237,246 @@
                                 </div>
                             </template>
 
-                            <!-- TABELA DE ITENS -->
-                            <div class="slds-box slds-theme_default slds-var-p-none table-container">
-                                <div class="table-header slds-grid slds-grid_vertical-align-center slds-var-p-around_small">
-                                    <div class="slds-col">
-                                        <span class="slds-text-title_bold">Linhas de Receita ({activeItemsCount} itens)</span>
+                            <!-- AGRUPAMENTO DE PRODUTOS: BASE, COMPLEMENTAR E OPCIONAL (COM DRAG-AND-DROP) -->
+                            <div class="groups-master-container slds-var-m-top_small">
+                                <div class="groups-action-toolbar slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-p-around_small slds-box slds-theme_shade slds-var-m-bottom_small">
+                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                        <lightning-icon icon-name="utility:drag_and_drop" size="small" class="slds-var-m-right_x-small text-brand"></lightning-icon>
+                                        <div>
+                                            <span class="slds-text-title_bold">Escopo e Categorias do Projeto</span>
+                                            <span class="slds-text-body_small text-muted slds-var-m-left_x-small">
+                                                (Arraste os cards entre os grupos para reclassificar o investimento)
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div class="slds-col slds-grow-none">
+                                    <div class="slds-grid slds-grid_vertical-align-center">
                                         <lightning-combobox
                                             name="typeFilter"
                                             variant="label-hidden"
                                             value={selectedTypeFilter}
                                             options={typeFilterOptions}
                                             onchange={handleTypeFilterChange}
-                                            class="filter-combo">
+                                            class="filter-combo slds-var-m-right_small">
                                         </lightning-combobox>
+                                        <lightning-button
+                                            label="+ Adicionar Produto"
+                                            icon-name="utility:add"
+                                            variant="brand"
+                                            onclick={handleAddProductToGroup}
+                                            data-group-id="BASE">
+                                        </lightning-button>
                                     </div>
                                 </div>
 
-                                <div class="table-scroll">
-                                    <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered">
-                                        <thead>
-                                            <tr class="slds-line-height_reset">
-                                                <th scope="col" style="width: 28%;">Produto / Linha</th>
-                                                <th scope="col" style="width: 15%;">Tipo de Receita</th>
-                                                <th scope="col" style="width: 7%;">Qtd</th>
-                                                <th scope="col" style="width: 12%;">Preço Tabela</th>
-                                                <th scope="col" style="width: 13%;">% Desconto</th>
-                                                <th scope="col" style="width: 13%;">Preço Praticado</th>
-                                                <th scope="col" style="width: 12%;">Margem (%)</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <template for:each={filteredItems} for:item="item">
-                                                <tr key={item.id}>
-                                                    <td>
-                                                        <div class="slds-truncate font-weight-bold" title={item.productName}>
-                                                            {item.productName}
+                                <template for:each={productGroups} for:item="grp">
+                                    <div key={grp.id} 
+                                         class={grp.cardClass}
+                                         data-group-id={grp.id}
+                                         ondragover={handleGroupDragOver}
+                                         ondragenter={handleGroupDragEnter}
+                                         ondragleave={handleGroupDragLeave}
+                                         ondrop={handleGroupDrop}>
+                                        
+                                        <!-- CABEÇALHO DO GRUPO EXPANSÍVEL -->
+                                        <div class="group-header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-p-around_small"
+                                             data-group-id={grp.id}
+                                             onclick={toggleGroupExpand}>
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <div class="group-side-bar"></div>
+                                                <span class={grp.badgeClass}>{grp.badgeText}</span>
+                                                <div class="slds-var-m-left_small">
+                                                    <span class="group-title">{grp.label}</span>
+                                                    <span class="group-subtitle slds-var-m-left_x-small text-muted">({grp.itemsCount} itens)</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="group-header-right slds-grid slds-grid_vertical-align-center">
+                                                <!-- CAPEX E OPEX PARCIAIS DO GRUPO -->
+                                                <span class="partial-badge partial-badge-capex slds-var-m-right_x-small" title="Investimento Único deste grupo">
+                                                    CAPEX: <strong>{grp.capexFormatted}</strong>
+                                                </span>
+                                                <span class="partial-badge partial-badge-opex slds-var-m-right_small" title="Custo Recorrente Mensal deste grupo">
+                                                    OPEX: <strong>{grp.opexFormatted}</strong>
+                                                </span>
+
+                                                <lightning-button-icon
+                                                    icon-name="utility:add"
+                                                    size="small"
+                                                    variant="border-filled"
+                                                    title={grp.addBtnLabel}
+                                                    data-group-id={grp.id}
+                                                    onclick={handleAddProductToGroup}
+                                                    class="slds-var-m-right_xx-small">
+                                                </lightning-button-icon>
+
+                                                <lightning-button-icon
+                                                    icon-name={grp.chevronIcon}
+                                                    size="small"
+                                                    variant="bare"
+                                                    title={grp.expandLabel}
+                                                    data-group-id={grp.id}
+                                                    onclick={toggleGroupExpand}>
+                                                </lightning-button-icon>
+                                            </div>
+                                        </div>
+
+                                        <!-- CONTEÚDO EXPANDIDO DO GRUPO / DROPZONE -->
+                                        <template if:true={grp.isExpanded}>
+                                            <div class="group-body">
+                                                <!-- SE HOUVER ITENS NO GRUPO -->
+                                                <template if:true={grp.hasItems}>
+                                                    <div class="group-table-scroll">
+                                                        <table class="slds-table slds-table_cell-buffer slds-table_bordered group-items-table">
+                                                            <thead>
+                                                                <tr class="slds-line-height_reset">
+                                                                    <th scope="col" style="width: 4%;"></th>
+                                                                    <th scope="col" style="width: 25%;">Produto / Módulo</th>
+                                                                    <th scope="col" style="width: 14%;">Categoria</th>
+                                                                    <th scope="col" style="width: 11%;">Tipo Cobrança</th>
+                                                                    <th scope="col" style="width: 6%;">Qtd</th>
+                                                                    <th scope="col" style="width: 11%;">Preço Tabela</th>
+                                                                    <th scope="col" style="width: 11%;">% Desconto</th>
+                                                                    <th scope="col" style="width: 11%;">Preço Praticado</th>
+                                                                    <th scope="col" style="width: 5%;">Margem</th>
+                                                                    <th scope="col" style="width: 2%;"></th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <template for:each={grp.items} for:item="item">
+                                                                    <tr key={item.id}
+                                                                        class={item.rowClass}
+                                                                        draggable="true"
+                                                                        data-id={item.id}
+                                                                        data-group-id={grp.id}
+                                                                        ondragstart={handleDragStart}
+                                                                        ondragend={handleDragEnd}
+                                                                        ondragover={handleItemDragOver}
+                                                                        ondrop={handleItemDrop}>
+                                                                        
+                                                                        <!-- HANDLE DE ARRASTE -->
+                                                                        <td class="drag-handle-cell">
+                                                                            <span class="drag-handle" title="Arraste para mover de grupo ou reordenar">
+                                                                                <lightning-icon icon-name="utility:drag_and_drop" size="xx-small"></lightning-icon>
+                                                                            </span>
+                                                                        </td>
+
+                                                                        <!-- NOME E BADGE -->
+                                                                        <td>
+                                                                            <div class="slds-truncate font-weight-bold" title={item.productName}>
+                                                                                {item.productName}
+                                                                            </div>
+                                                                            <span class={item.badgeClass}>{item.revenueType}</span>
+                                                                        </td>
+
+                                                                        <!-- SELETOR DE CATEGORIA ACESSÍVEL -->
+                                                                        <td>
+                                                                            <lightning-combobox
+                                                                                label="Categoria"
+                                                                                variant="label-hidden"
+                                                                                value={item.category}
+                                                                                options={categoryOptions}
+                                                                                data-id={item.id}
+                                                                                onchange={handleItemCategoryChange}
+                                                                                class="compact-category-combo"
+                                                                                title="Mover produto para outra categoria">
+                                                                            </lightning-combobox>
+                                                                        </td>
+
+                                                                        <!-- TIPO DE COBRANÇA (CAPEX / OPEX) -->
+                                                                        <td>
+                                                                            <lightning-combobox
+                                                                                label="Tipo Cobrança"
+                                                                                variant="label-hidden"
+                                                                                value={item.chargeType}
+                                                                                options={chargeTypeOptions}
+                                                                                data-id={item.id}
+                                                                                onchange={handleItemChargeTypeChange}
+                                                                                class="compact-charge-combo"
+                                                                                title="Classificação de investimento: CAPEX (Único) ou OPEX (Recorrente)">
+                                                                            </lightning-combobox>
+                                                                        </td>
+
+                                                                        <!-- QUANTIDADE -->
+                                                                        <td>{item.quantity}</td>
+
+                                                                        <!-- PREÇO TABELA -->
+                                                                        <td class="text-muted">{item.listPriceFormatted}</td>
+
+                                                                        <!-- % DESCONTO -->
+                                                                        <td>
+                                                                            <lightning-input 
+                                                                                type="number" 
+                                                                                variant="label-hidden"
+                                                                                value={item.discountPercent} 
+                                                                                min="0" 
+                                                                                max="100" 
+                                                                                step="0.5" 
+                                                                                data-id={item.id} 
+                                                                                onchange={handleItemDiscountChange}
+                                                                                class="compact-input">
+                                                                            </lightning-input>
+                                                                        </td>
+
+                                                                        <!-- PREÇO PRATICADO -->
+                                                                        <td>
+                                                                            <lightning-input 
+                                                                                type="number" 
+                                                                                variant="label-hidden"
+                                                                                value={item.unitPrice} 
+                                                                                formatter="currency"
+                                                                                step="0.01" 
+                                                                                data-id={item.id} 
+                                                                                onchange={handleItemPriceChange}
+                                                                                class="compact-input">
+                                                                            </lightning-input>
+                                                                        </td>
+
+                                                                        <!-- MARGEM (%) -->
+                                                                        <td>
+                                                                            <span class={item.marginBadgeClass}>
+                                                                                {item.marginPercent}%
+                                                                            </span>
+                                                                        </td>
+
+                                                                        <!-- AÇÃO EXCLUIR -->
+                                                                        <td>
+                                                                            <lightning-button-icon
+                                                                                icon-name="utility:delete"
+                                                                                size="x-small"
+                                                                                variant="bare"
+                                                                                data-id={item.id}
+                                                                                onclick={handleDeleteItem}
+                                                                                title="Remover produto da cotação">
+                                                                            </lightning-button-icon>
+                                                                        </td>
+                                                                    </tr>
+                                                                </template>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </template>
+
+                                                <!-- ESTADO VAZIO DO GRUPO -->
+                                                <template if:false={grp.hasItems}>
+                                                    <div class="empty-group-state slds-text-align_center slds-var-p-around_large">
+                                                        <div class="empty-state-icon-wrapper slds-var-m-bottom_x-small">
+                                                            <lightning-icon icon-name="utility:warning" size="medium" class="empty-state-icon"></lightning-icon>
                                                         </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class={item.badgeClass}>{item.revenueType}</span>
-                                                    </td>
-                                                    <td>{item.quantity}</td>
-                                                    <td>{item.listPriceFormatted}</td>
-                                                    <td>
-                                                        <lightning-input 
-                                                            type="number" 
-                                                            variant="label-hidden"
-                                                            value={item.discountPercent} 
-                                                            min="0" 
-                                                            max="100" 
-                                                            step="0.5" 
-                                                            data-id={item.id} 
-                                                            onchange={handleItemDiscountChange}
-                                                            class="compact-input">
-                                                        </lightning-input>
-                                                    </td>
-                                                    <td>
-                                                        <lightning-input 
-                                                            type="number" 
-                                                            variant="label-hidden"
-                                                            value={item.unitPrice} 
-                                                            formatter="currency"
-                                                            step="0.01" 
-                                                            data-id={item.id} 
-                                                            onchange={handleItemPriceChange}
-                                                            class="compact-input">
-                                                        </lightning-input>
-                                                    </td>
-                                                    <td>
-                                                        <span class={item.marginBadgeClass}>
-                                                            {item.marginPercent}%
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            </template>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        <h4 class="empty-state-title">{grp.emptyTitle}</h4>
+                                                        <p class="empty-state-subtitle text-muted slds-var-m-bottom_small">{grp.emptySubtitle}</p>
+                                                        <lightning-button
+                                                            label={grp.addBtnLabel}
+                                                            icon-name="utility:add"
+                                                            variant="brand-outline"
+                                                            data-group-id={grp.id}
+                                                            onclick={handleAddProductToGroup}>
+                                                        </lightning-button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
                             </div>
                         </lightning-tab>
 
@@ -458,6 +619,87 @@
                                             </div>
                                         </div>
 
+                                        <!-- BLOCO 2.5: VISÃO EXECUTIVA DE ESCOPO (CAPEX & OPEX) -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:moneybag" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                <span class="slds-text-title_bold">Visão Executiva do Escopo (CAPEX &amp; OPEX)</span>
+                                            </div>
+                                            <div class="slds-grid slds-wrap slds-gutters">
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-contracted">
+                                                        <div class="scope-kpi-header">Escopo Contratado (Base + Complementar)</div>
+                                                        <div class="scope-kpi-val capex-val">CAPEX: <strong>{activeSummary.contractedCapexFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val">OPEX: <strong>{activeSummary.contractedOpexFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-optional">
+                                                        <div class="scope-kpi-header">Opcionais em Negociação</div>
+                                                        <div class="scope-kpi-val capex-val optional-text">CAPEX: <strong>{activeSummary.opcionalCapexFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val optional-text">OPEX: <strong>{activeSummary.opcionalOpexFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-total">
+                                                        <div class="scope-kpi-header">Total Geral com Opcionais</div>
+                                                        <div class="scope-kpi-val capex-val">CAPEX: <strong>{activeSummary.totalCapexWithOptionalsFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val">OPEX: <strong>{activeSummary.totalOpexWithOptionalsFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOCO 2.6: DETALHAMENTO POR CATEGORIAS DE ESCOPO -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:summary" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                <span class="slds-text-title_bold">Detalhamento dos Módulos por Categoria de Escopo</span>
+                                            </div>
+
+                                            <template for:each={presentationGroups} for:item="grp">
+                                                <div key={grp.id} class="presentation-category-block slds-box slds-theme_default slds-var-p-none slds-var-m-bottom_small">
+                                                    <div class="category-block-header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-p-around_x-small">
+                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                            <span class={grp.badgeClass}>{grp.badgeText}</span>
+                                                            <span class="category-block-title slds-var-m-left_x-small font-weight-bold">{grp.label}</span>
+                                                            <span class="text-muted slds-var-m-left_xx-small">({grp.itemsCount} itens)</span>
+                                                        </div>
+                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                            <span class="partial-badge partial-badge-capex slds-var-m-right_x-small">CAPEX: <strong>{grp.capexFormatted}</strong></span>
+                                                            <span class="partial-badge partial-badge-opex">OPEX: <strong>{grp.opexFormatted}</strong></span>
+                                                        </div>
+                                                    </div>
+                                                    <table class="slds-table slds-table_cell-buffer slds-table_bordered exec-table">
+                                                        <thead>
+                                                            <tr class="slds-line-height_reset">
+                                                                <th>Produto / Módulo</th>
+                                                                <th class="slds-text-align_center" style="width: 12%;">Cobrança</th>
+                                                                <th class="slds-text-align_center" style="width: 8%;">Qtd</th>
+                                                                <th class="slds-text-align_right" style="width: 16%;">Preço Tabela</th>
+                                                                <th class="slds-text-align_right" style="width: 14%;">Desconto</th>
+                                                                <th class="slds-text-align_right" style="width: 18%;">Investimento</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <template for:each={grp.items} for:item="it">
+                                                                <tr key={it.id}>
+                                                                    <td class="font-weight-bold">{it.name}</td>
+                                                                    <td class="slds-text-align_center">
+                                                                        <span class={it.chargeBadgeClass}>{it.chargeLabel}</span>
+                                                                    </td>
+                                                                    <td class="slds-text-align_center">{it.quantity}</td>
+                                                                    <td class="slds-text-align_right text-muted">{it.listPriceFormatted}</td>
+                                                                    <td class="slds-text-align_right text-discount font-weight-bold">{it.discountPercent}%</td>
+                                                                    <td class="slds-text-align_right font-weight-bold text-success">{it.totalPriceFormatted}</td>
+                                                                </tr>
+                                                            </template>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </template>
+                                        </div>
+
                                         <!-- BLOCO 3: COMPOSIÇÃO POR LINHAS DE RECEITA -->
                                         <div class="slds-var-m-bottom_medium">
                                             <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
@@ -571,6 +813,87 @@
                                                     <div class="tile-caption">Valor líquido acordado</div>
                                                 </div>
                                             </div>
+                                        </div>
+
+                                        <!-- VISÃO EXECUTIVA DE ESCOPO (CAPEX & OPEX) -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:moneybag" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                <span class="slds-text-title_bold">Visão Executiva do Escopo (CAPEX &amp; OPEX)</span>
+                                            </div>
+                                            <div class="slds-grid slds-wrap slds-gutters">
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-contracted">
+                                                        <div class="scope-kpi-header">Escopo Contratado (Base + Complementar)</div>
+                                                        <div class="scope-kpi-val capex-val">CAPEX: <strong>{activeSummary.contractedCapexFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val">OPEX: <strong>{activeSummary.contractedOpexFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-optional">
+                                                        <div class="scope-kpi-header">Opcionais em Negociação</div>
+                                                        <div class="scope-kpi-val capex-val optional-text">CAPEX: <strong>{activeSummary.opcionalCapexFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val optional-text">OPEX: <strong>{activeSummary.opcionalOpexFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                                <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                    <div class="scope-kpi-card card-total">
+                                                        <div class="scope-kpi-header">Total Geral com Opcionais</div>
+                                                        <div class="scope-kpi-val capex-val">CAPEX: <strong>{activeSummary.totalCapexWithOptionalsFormatted}</strong></div>
+                                                        <div class="scope-kpi-val opex-val">OPEX: <strong>{activeSummary.totalOpexWithOptionalsFormatted}</strong></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- DETALHAMENTO POR CATEGORIAS DE ESCOPO -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:summary" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                <span class="slds-text-title_bold">Detalhamento dos Módulos por Categoria de Escopo</span>
+                                            </div>
+
+                                            <template for:each={presentationGroups} for:item="grp">
+                                                <div key={grp.id} class="presentation-category-block slds-box slds-theme_default slds-var-p-none slds-var-m-bottom_small">
+                                                    <div class="category-block-header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-p-around_x-small">
+                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                            <span class={grp.badgeClass}>{grp.badgeText}</span>
+                                                            <span class="category-block-title slds-var-m-left_x-small font-weight-bold">{grp.label}</span>
+                                                            <span class="text-muted slds-var-m-left_xx-small">({grp.itemsCount} itens)</span>
+                                                        </div>
+                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                            <span class="partial-badge partial-badge-capex slds-var-m-right_x-small">CAPEX: <strong>{grp.capexFormatted}</strong></span>
+                                                            <span class="partial-badge partial-badge-opex">OPEX: <strong>{grp.opexFormatted}</strong></span>
+                                                        </div>
+                                                    </div>
+                                                    <table class="slds-table slds-table_cell-buffer slds-table_bordered exec-table">
+                                                        <thead>
+                                                            <tr class="slds-line-height_reset">
+                                                                <th>Produto / Módulo</th>
+                                                                <th class="slds-text-align_center" style="width: 12%;">Cobrança</th>
+                                                                <th class="slds-text-align_center" style="width: 8%;">Qtd</th>
+                                                                <th class="slds-text-align_right" style="width: 16%;">Preço Tabela</th>
+                                                                <th class="slds-text-align_right" style="width: 14%;">Desconto</th>
+                                                                <th class="slds-text-align_right" style="width: 18%;">Investimento</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <template for:each={grp.items} for:item="it">
+                                                                <tr key={it.id}>
+                                                                    <td class="font-weight-bold">{it.name}</td>
+                                                                    <td class="slds-text-align_center">
+                                                                        <span class={it.chargeBadgeClass}>{it.chargeLabel}</span>
+                                                                    </td>
+                                                                    <td class="slds-text-align_center">{it.quantity}</td>
+                                                                    <td class="slds-text-align_right text-muted">{it.listPriceFormatted}</td>
+                                                                    <td class="slds-text-align_right text-discount font-weight-bold">{it.discountPercent}%</td>
+                                                                    <td class="slds-text-align_right font-weight-bold text-success">{it.totalPriceFormatted}</td>
+                                                                </tr>
+                                                            </template>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </template>
                                         </div>
 
                                         <!-- COMPOSIÇÃO POR LINHAS DE RECEITA -->
@@ -724,6 +1047,49 @@
                 </div>
                 <footer class="slds-modal__footer slds-text-align_right">
                     <lightning-button label="Concluir e Fechar" variant="neutral" onclick={handleCloseDownloadModal}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- MODAL DE ADICIONAR PRODUTO AO ESCOPO -->
+    <template if:true={isAddProductModalOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small" aria-modal="true">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header modal-header-brand">
+                    <lightning-button-icon icon-name="utility:close" alternative-text="Fechar" class="slds-modal__close" onclick={handleCloseAddProductModal}></lightning-button-icon>
+                    <h2 class="slds-text-heading_medium slds-hyphenate">Adicionar Produto ao Escopo</h2>
+                    <p class="slds-var-m-top_x-small text-muted">Defina o módulo e sua respectiva categoria de escopo e tipo de cobrança.</p>
+                </header>
+                <div class="slds-modal__content slds-var-p-around_medium">
+                    <lightning-layout multiple-rows="true">
+                        <lightning-layout-item size="12" class="slds-var-m-bottom_small">
+                            <lightning-input label="Nome do Produto / Módulo" value={newProduct.name} data-field="name" onchange={handleNewProductFieldChange} required></lightning-input>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6" class="slds-var-p-right_small slds-var-m-bottom_small">
+                            <lightning-combobox label="Categoria de Escopo" value={newProduct.category} options={categoryOptions} data-field="category" onchange={handleNewProductFieldChange} required></lightning-combobox>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6" class="slds-var-m-bottom_small">
+                            <lightning-combobox label="Tipo de Investimento" value={newProduct.chargeType} options={chargeTypeOptions} data-field="chargeType" onchange={handleNewProductFieldChange} required></lightning-combobox>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6" class="slds-var-p-right_small slds-var-m-bottom_small">
+                            <lightning-combobox label="Linha de Receita" value={newProduct.revenueType} options={revenueTypeOptions} data-field="revenueType" onchange={handleNewProductFieldChange}></lightning-combobox>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6" class="slds-var-m-bottom_small">
+                            <lightning-input type="number" label="Quantidade" value={newProduct.quantity} min="1" data-field="quantity" onchange={handleNewProductFieldChange}></lightning-input>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6" class="slds-var-p-right_small">
+                            <lightning-input type="number" formatter="currency" step="0.01" label="Preço de Tabela Unitário (R$)" value={newProduct.listPrice} data-field="listPrice" onchange={handleNewProductFieldChange}></lightning-input>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="6">
+                            <lightning-input type="number" formatter="currency" step="0.01" label="Custo Estimado Unitário (R$)" value={newProduct.cost} data-field="cost" onchange={handleNewProductFieldChange}></lightning-input>
+                        </lightning-layout-item>
+                    </lightning-layout>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancelar" onclick={handleCloseAddProductModal} class="slds-var-m-right_x-small"></lightning-button>
+                    <lightning-button label="Salvar Produto" variant="brand" onclick={handleSaveNewProduct}></lightning-button>
                 </footer>
             </div>
         </section>

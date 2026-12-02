@@ -4,6 +4,39 @@ import getOpportunityPricingData from '@salesforce/apex/OpportunityPricingContro
 import savePricingChanges from '@salesforce/apex/OpportunityPricingController.savePricingChanges';
 import { BRAND_LOGO_BASE64 } from './brandLogo';
 
+const GROUPS_CONFIG = [
+    {
+        id: 'BASE',
+        label: 'BASE DO PROJETO',
+        subtitle: 'Escopo principal / obrigatório do projeto',
+        badgeClass: 'group-badge group-badge-base',
+        accentClass: 'group-card-base',
+        borderClass: 'group-border-base',
+        icon: 'standard:service_contract',
+        color: '#008c77'
+    },
+    {
+        id: 'COMPLEMENTAR',
+        label: 'COMPLEMENTAR',
+        subtitle: 'Produtos complementares ao escopo',
+        badgeClass: 'group-badge group-badge-complementar',
+        accentClass: 'group-card-complementar',
+        borderClass: 'group-border-complementar',
+        icon: 'standard:service_appointment',
+        color: '#7e22ce'
+    },
+    {
+        id: 'OPCIONAL',
+        label: 'OPCIONAL',
+        subtitle: 'Itens opcionais de negociação',
+        badgeClass: 'group-badge group-badge-opcional',
+        accentClass: 'group-card-opcional',
+        borderClass: 'group-border-opcional',
+        icon: 'standard:lead_list',
+        color: '#d97706'
+    }
+];
+
 export default class PricingMarginCalculator extends LightningElement {
     _recordId;
 
@@ -43,6 +76,30 @@ export default class PricingMarginCalculator extends LightningElement {
         scenario3: []
     };
 
+    // Estado de expansão dos 3 grupos
+    @track groupExpandedState = {
+        BASE: true,
+        COMPLEMENTAR: true,
+        OPCIONAL: true
+    };
+
+    // Controle de Drag & Drop
+    @track draggedItemId = null;
+    @track draggedGroupId = null;
+    @track activeDropTargetGroup = null;
+
+    // Modal de Novo Produto
+    @track isAddProductModalOpen = false;
+    @track newProduct = {
+        name: '',
+        category: 'BASE',
+        revenueType: 'Licenciamento',
+        chargeType: 'CAPEX',
+        quantity: 1,
+        listPrice: 1000,
+        discountPercent: 0
+    };
+
     // Modo de visualização da Apresentação Comercial: 'edit' ou 'preview'
     @track presentationViewMode = 'edit';
 
@@ -50,9 +107,9 @@ export default class PricingMarginCalculator extends LightningElement {
     @track presentationState = {
         title: 'Proposta Comercial de Soluções e Serviços MV',
         validity: '15 dias corridos',
-        executiveSummary: 'Apresentamos as condições comerciais estratégicas contemplando Licenciamento, Consultoria de Implantação e Manutenção contínua.',
-        paymentTerms: '• Licenciamento/Manutenção: Faturamento mensal pós-implantação.\n• Consultoria/Implantação: Conforme medição dos marcos de entrega acordados.',
-        notes: '• Valores com tributos inclusos conforme legislação vigente.\n• Cronograma executivo iniciado após aprovação e assinatura desta proposta.'
+        executiveSummary: 'Apresentamos as condições comerciais estratégicas contemplando Licenciamento, Consultoria de Implantação e Manutenção contínua divididas em Base do Projeto, Itens Complementares e Opcionais de Negociação.',
+        paymentTerms: '• Licenciamento/Manutenção (OPEX): Faturamento mensal recorrente pós-implantação.\n• Consultoria/Implantação (CAPEX): Conforme medição dos marcos de entrega acordados.',
+        notes: '• Valores com tributos inclusos conforme legislação vigente.\n• Cronograma executivo iniciado após aprovação e assinatura desta proposta.\n• Itens Opcionais podem ser ativados individualmente conforme interesse do cliente.'
     };
 
     // Modal de Exportação / Download com link direto (Garantia contra bloqueios de popup/Locker)
@@ -160,7 +217,7 @@ export default class PricingMarginCalculator extends LightningElement {
         const activeQuote = this.quotesData.find(q => q.quoteId === this.selectedQuoteId);
         if (!activeQuote) return;
 
-        const baseItems = JSON.parse(JSON.stringify(activeQuote.items || []));
+        const baseItems = JSON.parse(JSON.stringify(activeQuote.items || [])).map(item => this.normalizeItem(item));
 
         const simItems = JSON.parse(JSON.stringify(baseItems)).map(item => {
             const newDiscount = Math.min(item.discountPercent + 5, 100);
@@ -177,6 +234,27 @@ export default class PricingMarginCalculator extends LightningElement {
             scenario2: simItems,
             scenario3: aggItems
         };
+    }
+
+    normalizeItem(item) {
+        const it = { ...item };
+        if (!it.category) {
+            it.category = 'BASE';
+        }
+        if (!it.chargeType) {
+            const rt = (it.revenueType || '').toLowerCase();
+            it.chargeType = (rt.includes('manuten') || rt.includes('mensal') || rt.includes('saas') || rt.includes('suporte')) ? 'OPEX' : 'CAPEX';
+        }
+        it.listPrice = it.listPrice !== undefined && it.listPrice !== null ? Number(it.listPrice) : (Number(it.unitPrice) || 0);
+        it.unitPrice = it.unitPrice !== undefined && it.unitPrice !== null ? Number(it.unitPrice) : 0;
+        it.quantity = it.quantity !== undefined && it.quantity !== null ? Number(it.quantity) : 1;
+        it.discountPercent = it.discountPercent !== undefined && it.discountPercent !== null ? Number(it.discountPercent) : 0;
+        it.cost = it.cost !== undefined && it.cost !== null ? Number(it.cost) : Number((it.listPrice * 0.40).toFixed(2));
+        it.totalPrice = it.unitPrice * it.quantity;
+        it.totalCost = it.cost * it.quantity;
+        it.totalMargin = it.totalPrice - it.totalCost;
+        it.marginPercent = it.totalPrice > 0 ? Number(((it.totalMargin / it.totalPrice) * 100).toFixed(2)) : 0;
+        return it;
     }
 
     // ==========================================
@@ -220,6 +298,30 @@ export default class PricingMarginCalculator extends LightningElement {
         return this.isComparing ? 'brand' : 'neutral';
     }
 
+    get categoryOptions() {
+        return [
+            { label: 'Base do Projeto', value: 'BASE' },
+            { label: 'Complementar', value: 'COMPLEMENTAR' },
+            { label: 'Opcional', value: 'OPCIONAL' }
+        ];
+    }
+
+    get revenueTypeOptions() {
+        return [
+            { label: 'Licenciamento', value: 'Licenciamento' },
+            { label: 'Consultoria Implantação', value: 'Consultoria Implantação' },
+            { label: 'Manutenção', value: 'Manutenção' },
+            { label: 'Serviços & Suporte', value: 'Serviços & Suporte' }
+        ];
+    }
+
+    get chargeTypeOptions() {
+        return [
+            { label: 'CAPEX (Investimento Único)', value: 'CAPEX' },
+            { label: 'OPEX (Mensal Recorrente)', value: 'OPEX' }
+        ];
+    }
+
     get currentItems() {
         return this.scenarios[this.activeScenarioKey] || [];
     }
@@ -238,36 +340,166 @@ export default class PricingMarginCalculator extends LightningElement {
     }
 
     get filteredItems() {
-        const items = this.currentItems.map(item => {
-            let badgeClass = 'badge-tag badge-other';
-            const rt = (item.revenueType || '').toLowerCase();
-            if (rt.includes('manuten')) badgeClass = 'badge-tag badge-manutencao';
-            else if (rt.includes('consult') || rt.includes('implan')) badgeClass = 'badge-tag badge-consultoria';
-            else if (rt.includes('licen')) badgeClass = 'badge-tag badge-licenca';
-
-            let marginBadgeClass = 'margin-pill margin-good';
-            if (item.marginPercent < 25) marginBadgeClass = 'margin-pill margin-danger';
-            else if (item.marginPercent < 40) marginBadgeClass = 'margin-pill margin-warning';
-
-            return {
-                ...item,
-                badgeClass,
-                marginBadgeClass,
-                listPriceFormatted: this.formatCurrency(item.listPrice)
-            };
-        });
-
+        const items = this.currentItems.map(item => this.normalizeItem(item));
         if (this.selectedTypeFilter === 'ALL') {
             return items;
         }
         return items.filter(it => (it.revenueType || '').toLowerCase().includes(this.selectedTypeFilter.toLowerCase()));
     }
 
+    get productGroups() {
+        const items = this.currentItems.map(item => this.normalizeItem(item));
+
+        return GROUPS_CONFIG.map(group => {
+            let groupItems = items.filter(it => (it.category || 'BASE') === group.id);
+
+            if (this.selectedTypeFilter && this.selectedTypeFilter !== 'ALL') {
+                groupItems = groupItems.filter(it => (it.revenueType || '').toLowerCase().includes(this.selectedTypeFilter.toLowerCase()));
+            }
+
+            let capexTotal = 0;
+            let opexTotal = 0;
+            let listTotal = 0;
+            let revenueTotal = 0;
+            let costTotal = 0;
+
+            const formattedItems = groupItems.map(it => {
+                const isOp = it.chargeType === 'OPEX' || (it.revenueType || '').toLowerCase().includes('manuten');
+                const itemRev = (it.unitPrice || 0) * (it.quantity || 1);
+                const itemList = (it.listPrice || 0) * (it.quantity || 1);
+                const itemCost = (it.cost || 0) * (it.quantity || 1);
+
+                if (isOp) {
+                    opexTotal += itemRev;
+                } else {
+                    capexTotal += itemRev;
+                }
+
+                listTotal += itemList;
+                revenueTotal += itemRev;
+                costTotal += itemCost;
+
+                let badgeClass = 'badge-tag badge-other';
+                const rt = (it.revenueType || '').toLowerCase();
+                if (rt.includes('manuten')) badgeClass = 'badge-tag badge-manutencao';
+                else if (rt.includes('consult') || rt.includes('implan')) badgeClass = 'badge-tag badge-consultoria';
+                else if (rt.includes('licen')) badgeClass = 'badge-tag badge-licenca';
+
+                let marginBadgeClass = 'margin-pill margin-good';
+                if (it.marginPercent < 25) marginBadgeClass = 'margin-pill margin-danger';
+                else if (it.marginPercent < 40) marginBadgeClass = 'margin-pill margin-warning';
+
+                return {
+                    ...it,
+                    isOpex: isOp,
+                    chargeBadgeClass: isOp ? 'badge-charge badge-opex' : 'badge-charge badge-capex',
+                    chargeLabel: isOp ? 'OPEX (/mês)' : 'CAPEX (Único)',
+                    badgeClass,
+                    marginBadgeClass,
+                    listPriceFormatted: this.formatCurrency(it.listPrice),
+                    unitPriceFormatted: this.formatCurrency(it.unitPrice),
+                    totalPriceFormatted: this.formatCurrency(itemRev),
+                    isItemDragging: this.draggedItemId === it.id,
+                    rowClass: this.draggedItemId === it.id ? 'product-item-row is-dragging' : 'product-item-row',
+                    categoryOptions: this.categoryOptions,
+                    chargeTypeOptions: this.chargeTypeOptions
+                };
+            });
+
+            const isExpanded = this.groupExpandedState[group.id] !== false;
+            const isTarget = this.activeDropTargetGroup === group.id;
+
+            return {
+                ...group,
+                items: formattedItems,
+                itemsCount: groupItems.length,
+                hasItems: groupItems.length > 0,
+                isExpanded,
+                chevronIcon: isExpanded ? 'utility:chevrondown' : 'utility:chevronright',
+                expandLabel: isExpanded ? 'Recolher grupo' : 'Expandir grupo',
+                capexTotal,
+                capexFormatted: this.formatCurrency(capexTotal),
+                opexTotal,
+                opexFormatted: this.formatCurrency(opexTotal) + '/mês',
+                listTotal,
+                revenueTotal,
+                marginTotal: revenueTotal - costTotal,
+                emptyTitle: `Nenhum produto em ${group.label}`,
+                emptySubtitle: 'Adicione um novo módulo para iniciar.',
+                addBtnLabel: `+ Adicionar Produto à ${group.label}`,
+                cardClass: `group-card-wrapper ${group.accentClass} ${isTarget ? 'dropzone-active' : ''}`
+            };
+        });
+    }
+
+    get presentationGroups() {
+        const items = this.currentItems.map(item => this.normalizeItem(item));
+
+        return GROUPS_CONFIG.map(group => {
+            const groupItems = items.filter(it => (it.category || 'BASE') === group.id);
+            let capexTotal = 0;
+            let opexTotal = 0;
+            let listTotal = 0;
+            let revenueTotal = 0;
+
+            const formattedItems = groupItems.map(it => {
+                const isOp = it.chargeType === 'OPEX' || (it.revenueType || '').toLowerCase().includes('manuten');
+                const itemRev = (it.unitPrice || 0) * (it.quantity || 1);
+                const itemList = (it.listPrice || 0) * (it.quantity || 1);
+
+                if (isOp) opexTotal += itemRev; else capexTotal += itemRev;
+                listTotal += itemList;
+                revenueTotal += itemRev;
+
+                let badgeClass = 'badge-tag badge-other';
+                const rt = (it.revenueType || '').toLowerCase();
+                if (rt.includes('manuten')) badgeClass = 'badge-tag badge-manutencao';
+                else if (rt.includes('consult') || rt.includes('implan')) badgeClass = 'badge-tag badge-consultoria';
+                else if (rt.includes('licen')) badgeClass = 'badge-tag badge-licenca';
+
+                return {
+                    ...it,
+                    isOpex: isOp,
+                    chargeBadgeClass: isOp ? 'badge-charge badge-opex' : 'badge-charge badge-capex',
+                    chargeLabel: isOp ? 'OPEX' : 'CAPEX',
+                    badgeClass,
+                    listPriceFormatted: this.formatCurrency(it.listPrice),
+                    unitPriceFormatted: this.formatCurrency(it.unitPrice),
+                    totalPriceFormatted: this.formatCurrency(itemRev) + (isOp ? '/mês' : '')
+                };
+            });
+
+            const discAmt = listTotal > revenueTotal ? listTotal - revenueTotal : 0;
+            const discPct = listTotal > 0 ? ((discAmt / listTotal) * 100).toFixed(1) : '0';
+
+            return {
+                ...group,
+                items: formattedItems,
+                itemsCount: groupItems.length,
+                hasItems: groupItems.length > 0,
+                capexTotal,
+                capexFormatted: this.formatCurrency(capexTotal),
+                opexTotal,
+                opexFormatted: this.formatCurrency(opexTotal) + '/mês',
+                listTotal,
+                listFormatted: this.formatCurrency(listTotal),
+                revenueTotal,
+                revenueFormatted: this.formatCurrency(revenueTotal),
+                discountPercent: discPct,
+                discountAmountFormatted: this.formatCurrency(discAmt)
+            };
+        });
+    }
+
     get activeSummary() {
-        const items = this.currentItems;
+        const items = this.currentItems.map(item => this.normalizeItem(item));
         let totalRevenue = 0;
         let totalCost = 0;
         let totalList = 0;
+
+        let baseCapex = 0, baseOpex = 0;
+        let complementarCapex = 0, complementarOpex = 0;
+        let opcionalCapex = 0, opcionalOpex = 0;
 
         items.forEach(it => {
             const rev = (it.unitPrice || 0) * (it.quantity || 1);
@@ -276,12 +508,28 @@ export default class PricingMarginCalculator extends LightningElement {
             totalRevenue += rev;
             totalCost += cost;
             totalList += list;
+
+            const cat = it.category || 'BASE';
+            const isOp = it.chargeType === 'OPEX' || (it.revenueType || '').toLowerCase().includes('manuten');
+
+            if (cat === 'BASE') {
+                if (isOp) baseOpex += rev; else baseCapex += rev;
+            } else if (cat === 'COMPLEMENTAR') {
+                if (isOp) complementarOpex += rev; else complementarCapex += rev;
+            } else if (cat === 'OPCIONAL') {
+                if (isOp) opcionalOpex += rev; else opcionalCapex += rev;
+            }
         });
 
         const totalMargin = totalRevenue - totalCost;
         const marginPercent = totalRevenue > 0 ? ((totalMargin / totalRevenue) * 100).toFixed(1) : '0';
         const discountAmount = totalList > totalRevenue ? totalList - totalRevenue : 0;
         const discountPercent = totalList > 0 ? ((discountAmount / totalList) * 100).toFixed(1) : '0';
+
+        const contractedCapex = baseCapex + complementarCapex;
+        const contractedOpex = baseOpex + complementarOpex;
+        const totalCapexWithOptionals = contractedCapex + opcionalCapex;
+        const totalOpexWithOptionals = contractedOpex + opcionalOpex;
 
         return {
             totalRevenue,
@@ -291,7 +539,27 @@ export default class PricingMarginCalculator extends LightningElement {
             marginPercent,
             discountPercent,
             discountAmount,
-            discountAmountFormatted: this.formatCurrency(discountAmount)
+            discountAmountFormatted: this.formatCurrency(discountAmount),
+            baseCapex,
+            baseOpex,
+            baseCapexFormatted: this.formatCurrency(baseCapex),
+            baseOpexFormatted: this.formatCurrency(baseOpex) + '/mês',
+            complementarCapex,
+            complementarOpex,
+            complementarCapexFormatted: this.formatCurrency(complementarCapex),
+            complementarOpexFormatted: this.formatCurrency(complementarOpex) + '/mês',
+            opcionalCapex,
+            opcionalOpex,
+            opcionalCapexFormatted: this.formatCurrency(opcionalCapex),
+            opcionalOpexFormatted: this.formatCurrency(opcionalOpex) + '/mês',
+            contractedCapex,
+            contractedOpex,
+            contractedCapexFormatted: this.formatCurrency(contractedCapex),
+            contractedOpexFormatted: this.formatCurrency(contractedOpex) + '/mês',
+            totalCapexWithOptionals,
+            totalOpexWithOptionals,
+            totalCapexWithOptionalsFormatted: this.formatCurrency(totalCapexWithOptionals),
+            totalOpexWithOptionalsFormatted: this.formatCurrency(totalOpexWithOptionals) + '/mês'
         };
     }
 
@@ -401,6 +669,258 @@ export default class PricingMarginCalculator extends LightningElement {
     }
 
     // ==========================================
+    // INTERAÇÕES, DRAG & DROP E CÁLCULOS
+    // ==========================================
+
+    toggleGroupExpand(event) {
+        const groupId = event.currentTarget.dataset.groupId;
+        if (groupId) {
+            const current = this.groupExpandedState[groupId] !== false;
+            this.groupExpandedState = {
+                ...this.groupExpandedState,
+                [groupId]: !current
+            };
+        }
+    }
+
+    // Handlers Drag & Drop
+    handleDragStart(event) {
+        const id = event.currentTarget.dataset.id;
+        const groupId = event.currentTarget.dataset.groupId || event.currentTarget.dataset.group;
+        this.draggedItemId = id;
+        this.draggedGroupId = groupId;
+        event.dataTransfer.setData('text/plain', id);
+        event.dataTransfer.effectAllowed = 'move';
+    }
+
+    handleDragEnd() {
+        this.draggedItemId = null;
+        this.draggedGroupId = null;
+        this.activeDropTargetGroup = null;
+    }
+
+    handleGroupDragOver(event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+    }
+
+    handleGroupDragEnter(event) {
+        event.preventDefault();
+        const grp = event.currentTarget.dataset.groupId;
+        if (grp) {
+            this.activeDropTargetGroup = grp;
+        }
+    }
+
+    handleGroupDragLeave(event) {
+        const related = event.relatedTarget;
+        if (!event.currentTarget.contains(related)) {
+            if (this.activeDropTargetGroup === event.currentTarget.dataset.groupId) {
+                this.activeDropTargetGroup = null;
+            }
+        }
+    }
+
+    handleGroupDrop(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const targetGroup = event.currentTarget.dataset.groupId;
+        const itemId = this.draggedItemId || event.dataTransfer.getData('text/plain');
+        this.activeDropTargetGroup = null;
+        if (itemId && targetGroup) {
+            this.moveItemToGroup(itemId, targetGroup, null);
+        }
+    }
+
+    handleItemDragOver(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = 'move';
+    }
+
+    handleItemDrop(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const targetItemId = event.currentTarget.dataset.id;
+        const targetGroup = event.currentTarget.dataset.groupId;
+        const itemId = this.draggedItemId || event.dataTransfer.getData('text/plain');
+        this.activeDropTargetGroup = null;
+        if (itemId && targetGroup) {
+            this.moveItemToGroup(itemId, targetGroup, targetItemId);
+        }
+    }
+
+    moveItemToGroup(itemId, targetGroupId, targetItemId) {
+        const currentList = (this.scenarios[this.activeScenarioKey] || []).map(it => this.normalizeItem(it));
+        const sourceIdx = currentList.findIndex(it => it.id === itemId);
+        if (sourceIdx === -1) return;
+
+        const [draggedItem] = currentList.splice(sourceIdx, 1);
+        const updatedItem = { ...draggedItem, category: targetGroupId };
+
+        if (targetItemId && targetItemId !== itemId) {
+            const destIdx = currentList.findIndex(it => it.id === targetItemId);
+            if (destIdx !== -1) {
+                currentList.splice(destIdx, 0, updatedItem);
+            } else {
+                currentList.push(updatedItem);
+            }
+        } else {
+            let insertIdx = -1;
+            for (let i = currentList.length - 1; i >= 0; i--) {
+                if (currentList[i].category === targetGroupId) {
+                    insertIdx = i + 1;
+                    break;
+                }
+            }
+            if (insertIdx !== -1) {
+                currentList.splice(insertIdx, 0, updatedItem);
+            } else {
+                currentList.push(updatedItem);
+            }
+        }
+
+        this.scenarios = {
+            ...this.scenarios,
+            [this.activeScenarioKey]: currentList
+        };
+
+        this.saveDraftSilently();
+
+        const groupNames = { BASE: 'Base do Projeto', COMPLEMENTAR: 'Complementar', OPCIONAL: 'Opcional' };
+        this.showToast('Item Organizado', `"${updatedItem.productName}" categorizado em ${groupNames[targetGroupId] || targetGroupId}.`, 'success');
+    }
+
+    handleItemCategoryChange(event) {
+        const itemId = event.target.dataset.id;
+        const newCategory = event.detail.value;
+        if (itemId && newCategory) {
+            this.moveItemToGroup(itemId, newCategory, null);
+        }
+    }
+
+    handleItemChargeTypeChange(event) {
+        const itemId = event.target.dataset.id;
+        const newChargeType = event.detail.value;
+        const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
+        const idx = currentList.findIndex(it => it.id === itemId);
+        if (idx !== -1) {
+            currentList[idx] = { ...currentList[idx], chargeType: newChargeType };
+            this.scenarios = { ...this.scenarios, [this.activeScenarioKey]: currentList };
+            this.saveDraftSilently();
+            this.showToast('Natureza Atualizada', `Produto atualizado para ${newChargeType}.`, 'info');
+        }
+    }
+
+    // Modal de Novo Produto
+    handleAddProductToGroup(event) {
+        const targetGroup = event.currentTarget.dataset.groupId || event.target.dataset.groupId || 'BASE';
+        this.newProduct = {
+            name: '',
+            category: targetGroup,
+            revenueType: targetGroup === 'BASE' ? 'Licenciamento' : (targetGroup === 'COMPLEMENTAR' ? 'Consultoria Implantação' : 'Licenciamento'),
+            chargeType: 'CAPEX',
+            quantity: 1,
+            listPrice: 1000,
+            discountPercent: 0
+        };
+        this.isAddProductModalOpen = true;
+    }
+
+    handleCloseAddProductModal() {
+        this.isAddProductModalOpen = false;
+    }
+
+    handleNewProductFieldChange(event) {
+        const field = event.target.dataset.field;
+        let value = event.detail.value;
+        if (event.target.type === 'number') {
+            value = Number(value);
+        }
+        this.newProduct = {
+            ...this.newProduct,
+            [field]: value
+        };
+    }
+
+    handleSaveNewProduct() {
+        if (!this.newProduct.name || this.newProduct.name.trim() === '') {
+            this.showToast('Campo Obrigatório', 'Por favor, informe o nome do produto ou módulo.', 'warning');
+            return;
+        }
+
+        const qty = Number(this.newProduct.quantity) || 1;
+        const listPrice = Number(this.newProduct.listPrice) || 0;
+        const disc = Number(this.newProduct.discountPercent) || 0;
+        const unitPrice = Number((listPrice * (1 - disc / 100)).toFixed(2));
+        const cost = Number((listPrice * 0.40).toFixed(2));
+        const totalPrice = unitPrice * qty;
+        const totalCost = cost * qty;
+        const totalMargin = totalPrice - totalCost;
+        const marginPercent = totalPrice > 0 ? Number(((totalMargin / totalPrice) * 100).toFixed(2)) : 0;
+
+        const newItem = {
+            id: 'item_custom_' + Date.now(),
+            productName: this.newProduct.name.trim(),
+            revenueType: this.newProduct.revenueType,
+            chargeType: this.newProduct.chargeType,
+            category: this.newProduct.category,
+            quantity: qty,
+            listPrice: listPrice,
+            unitPrice: unitPrice,
+            cost: cost,
+            discountPercent: disc,
+            marginPercent: marginPercent,
+            totalPrice: totalPrice,
+            totalCost: totalCost,
+            totalMargin: totalMargin
+        };
+
+        const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
+        currentList.push(newItem);
+
+        this.scenarios = {
+            ...this.scenarios,
+            [this.activeScenarioKey]: currentList
+        };
+
+        this.isAddProductModalOpen = false;
+        this.saveDraftSilently();
+
+        const groupNames = { BASE: 'Base do Projeto', COMPLEMENTAR: 'Complementar', OPCIONAL: 'Opcional' };
+        this.showToast('Produto Adicionado', `"${newItem.productName}" foi adicionado com sucesso em ${groupNames[newItem.category] || newItem.category}.`, 'success');
+    }
+
+    handleDeleteItem(event) {
+        const itemId = event.target.dataset.id;
+        if (!itemId) return;
+        const currentList = (this.scenarios[this.activeScenarioKey] || []).filter(it => it.id !== itemId);
+        this.scenarios = {
+            ...this.scenarios,
+            [this.activeScenarioKey]: currentList
+        };
+        this.saveDraftSilently();
+        this.showToast('Produto Removido', 'O item foi removido da simulação.', 'info');
+    }
+
+    saveDraftSilently() {
+        try {
+            const draftPayload = {
+                opportunityId: this.recordId,
+                selectedQuoteId: this.selectedQuoteId,
+                scenarios: this.scenarios,
+                presentationState: this.presentationState,
+                quotesData: this.quotesData,
+                savedAt: new Date().toISOString()
+            };
+            localStorage.setItem(this.storageKey, JSON.stringify(draftPayload));
+            this.hasLocalDraft = true;
+        } catch (e) {
+            console.warn('Erro ao salvar rascunho silencioso:', e);
+        }
+    }
+
+    // ==========================================
     // INTERAÇÕES E CÁLCULOS
     // ==========================================
 
@@ -497,6 +1017,11 @@ export default class PricingMarginCalculator extends LightningElement {
 
     copyProposalText() {
         const summary = this.activeSummary;
+        const categoryLines = (this.presentationGroups || []).map(g => {
+            const itemLines = (g.items || []).map(it => `    - ${it.name} (${it.chargeLabel}): ${it.totalPriceFormatted}`).join('\n');
+            return `• ${g.label.toUpperCase()} (${g.itemsCount} itens)\n  Subtotais: CAPEX: ${g.capexFormatted} | OPEX: ${g.opexFormatted}\n${itemLines || '    (Nenhum produto)'}`;
+        }).join('\n\n');
+
         const groupLines = this.revenueGroupSummary.map(g => 
             `  • ${g.type}: Tabela ${g.listFormatted} | Desc. ${g.discountPercent}% -> Proposto: ${g.revenueFormatted}`
         ).join('\n');
@@ -516,7 +1041,22 @@ INVESTIMENTO TOTAL:
 • Valor Tabela: ${this.formattedTotalListPrice}
 • Desconto Comercial: ${summary.discountPercent}% (${summary.discountAmountFormatted})
 • Investimento Proposto: ${this.formattedTotalRevenue}
+
 ------------------------------------------------
+VISÃO EXECUTIVA DE ESCOPO (CAPEX & OPEX):
+• Escopo Contratado (Base + Complementar):
+    CAPEX: ${summary.contractedCapexFormatted}
+    OPEX: ${summary.contractedOpexFormatted}
+• Opcionais em Negociação:
+    CAPEX: ${summary.opcionalCapexFormatted}
+    OPEX: ${summary.opcionalOpexFormatted}
+• Total com Opcionais:
+    CAPEX: ${summary.totalCapexWithOptionalsFormatted}
+    OPEX: ${summary.totalOpexWithOptionalsFormatted}
+------------------------------------------------
+
+CATEGORIZAÇÃO DOS PRODUTOS & MÓDULOS:
+${categoryLines}
 
 COMPOSIÇÃO POR LINHAS DE RECEITA:
 ${groupLines}
@@ -703,6 +1243,69 @@ ${this.presentationState.notes}
                 </td>
             </tr>
         `).join('');
+
+        const categorySectionsHtml = (this.presentationGroups || []).map(grp => {
+            const itemRows = grp.items && grp.items.length > 0 ? grp.items.map(it => `
+                <tr>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; color: #162e3d; font-weight: 500;">
+                        ${it.name}
+                        <span style="display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: 6px; font-weight: 700; ${it.isOpex ? 'background: #e6f4f2; color: #008c77;' : 'background: #eef2f5; color: #214b63;'}">${it.chargeLabel}</span>
+                    </td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; text-align: center; color: #5a7382; font-size: 11px;">
+                        ${it.quantity || 1}
+                    </td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; text-align: right; color: #5a7382; font-size: 11px;">
+                        ${it.listPriceFormatted}
+                    </td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; text-align: right; color: #008c77; font-weight: 600; font-size: 11px;">
+                        ${it.discountPercent}%
+                    </td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; text-align: right; font-weight: 700; color: #214b63; font-size: 12px;">
+                        ${it.totalPriceFormatted}
+                    </td>
+                </tr>
+            `).join('') : `
+                <tr>
+                    <td colspan="5" style="padding: 12px; text-align: center; color: #8da2ad; font-size: 11px; font-style: italic;">
+                        Nenhum produto atribuído a esta categoria.
+                    </td>
+                </tr>
+            `;
+
+            let badgeBg = '#214b63';
+            if (grp.id === 'COMPLEMENTAR') badgeBg = '#008c77';
+            if (grp.id === 'OPCIONAL') badgeBg = '#d97706';
+
+            return `
+                <div style="margin-bottom: 16px; border: 1px solid #dbe6eb; border-radius: 6px; overflow: hidden;">
+                    <div style="background: #f7fafb; padding: 8px 12px; border-bottom: 1px solid #dbe6eb; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="display: inline-block; background: ${badgeBg}; color: #ffffff; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 10px; letter-spacing: 0.5px;">${grp.badgeText}</span>
+                            <span style="font-weight: 700; font-size: 12px; color: #214b63;">${grp.label}</span>
+                            <span style="font-size: 11px; color: #5a7382;">(${grp.itemsCount} itens)</span>
+                        </div>
+                        <div style="display: flex; gap: 14px; font-size: 11px;">
+                            <span style="color: #214b63; font-weight: 600;">CAPEX: <strong>${grp.capexFormatted}</strong></span>
+                            <span style="color: #008c77; font-weight: 600;">OPEX: <strong>${grp.opexFormatted}</strong></span>
+                        </div>
+                    </div>
+                    <table style="margin-bottom: 0;">
+                        <thead>
+                            <tr>
+                                <th style="font-size: 9.5px;">Produto / Módulo</th>
+                                <th style="text-align: center; width: 45px; font-size: 9.5px;">Qtd</th>
+                                <th style="text-align: right; width: 95px; font-size: 9.5px;">Tabela</th>
+                                <th style="text-align: right; width: 65px; font-size: 9.5px;">Desc.</th>
+                                <th style="text-align: right; width: 105px; font-size: 9.5px;">Investimento</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemRows}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }).join('');
 
         const autoPrintScript = autoPrint ? `
         <script>
@@ -1008,7 +1611,29 @@ ${this.presentationState.notes}
             </div>
         </div>
 
-        <div class="section-heading">Composição por Linhas de Receita</div>
+        <div class="section-heading">Visão Executiva do Escopo (CAPEX &amp; OPEX)</div>
+        <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+            <div style="flex: 1; border: 1px solid #cde0e8; border-radius: 6px; padding: 10px 12px; background: #ffffff;">
+                <div style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #214b63; margin-bottom: 4px;">Escopo Contratado (Base + Complementar)</div>
+                <div style="font-size: 13px; font-weight: 700; color: #214b63;">CAPEX: ${summary.contractedCapexFormatted}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #008c77;">OPEX: ${summary.contractedOpexFormatted}</div>
+            </div>
+            <div style="flex: 1; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; background: #fffdf5;">
+                <div style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #b45309; margin-bottom: 4px;">Opcionais em Negociação</div>
+                <div style="font-size: 13px; font-weight: 700; color: #b45309;">CAPEX: ${summary.opcionalCapexFormatted}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #d97706;">OPEX: ${summary.opcionalOpexFormatted}</div>
+            </div>
+            <div style="flex: 1; border: 1.5px solid #214b63; border-radius: 6px; padding: 10px 12px; background: #f0f5f8;">
+                <div style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #214b63; margin-bottom: 4px;">Total com Opcionais</div>
+                <div style="font-size: 13px; font-weight: 700; color: #214b63;">CAPEX: ${summary.totalCapexWithOptionalsFormatted}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #008c77;">OPEX: ${summary.totalOpexWithOptionalsFormatted}</div>
+            </div>
+        </div>
+
+        <div class="section-heading">Detalhamento dos Módulos por Categoria de Escopo</div>
+        ${categorySectionsHtml}
+
+        <div class="section-heading">Composição Consolidada por Linhas de Receita</div>
         <table>
             <thead>
                 <tr>

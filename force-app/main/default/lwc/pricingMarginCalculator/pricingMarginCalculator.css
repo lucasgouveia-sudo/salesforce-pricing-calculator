@@ -447,3 +447,344 @@
     background-color: #008c77;
     color: #ffffff !important;
 }
+
+/* =========================================================================
+   ESTILOS DE GRUPOS DE PRODUTOS, DRAG-AND-DROP E APRESENTAÇÃO POR ESCOPO
+   ========================================================================= */
+
+.groups-master-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.groups-action-toolbar {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.group-card-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    transition: all 0.2s ease-in-out;
+    position: relative;
+}
+
+.group-card-wrapper:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+}
+
+/* Barras laterais indicadoras de categoria */
+.group-card-base {
+    border-left: 5px solid #214b63;
+}
+
+.group-card-complementar {
+    border-left: 5px solid #008c77;
+}
+
+.group-card-opcional {
+    border-left: 5px solid #d97706;
+}
+
+/* Badges dos grupos */
+.group-badge-base {
+    background-color: #214b63;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.group-badge-complementar {
+    background-color: #008c77;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.group-badge-opcional {
+    background-color: #d97706;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.group-header {
+    background: #fdfdfe;
+    border-bottom: 1px solid #edf2f7;
+    cursor: pointer;
+    user-select: none;
+}
+
+.group-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.group-subtitle {
+    font-size: 0.78rem;
+}
+
+/* Badges de CAPEX e OPEX Parciais no cabeçalho do grupo */
+.partial-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.76rem;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-weight: 500;
+}
+
+.partial-badge-capex {
+    background-color: #edf2f7;
+    color: #214b63;
+    border: 1px solid #cbd5e1;
+}
+
+.partial-badge-capex strong {
+    color: #162e3d;
+}
+
+.partial-badge-opex {
+    background-color: #e6f4f2;
+    color: #008c77;
+    border: 1px solid #a7ded5;
+}
+
+.partial-badge-opex strong {
+    color: #006b5b;
+}
+
+/* Estado de Dropzone Ativa durante arraste */
+.group-card-wrapper.dropzone-active {
+    border: 2px dashed #008c77 !important;
+    background-color: #f2fbf9 !important;
+    box-shadow: 0 0 12px rgba(0, 140, 119, 0.25) !important;
+    transform: scale(1.008);
+}
+
+.group-body {
+    background: #ffffff;
+}
+
+.group-table-scroll {
+    overflow-x: auto;
+}
+
+.group-items-table {
+    margin-bottom: 0;
+}
+
+.group-items-table th {
+    background-color: #f8fafc;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    font-weight: 700;
+    padding: 8px 10px;
+}
+
+.group-items-table td {
+    padding: 6px 8px;
+    vertical-align: middle;
+}
+
+/* Alça de Arraste (Drag Handle) */
+.drag-handle-cell {
+    text-align: center;
+    cursor: grab;
+    width: 28px;
+}
+
+.drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+}
+
+.drag-handle:hover {
+    color: #214b63;
+    background-color: #e2e8f0;
+}
+
+.product-item-row {
+    transition: background-color 0.15s;
+}
+
+.product-item-row:hover {
+    background-color: #f8fafc;
+}
+
+.product-item-row.is-dragging {
+    opacity: 0.35;
+    background-color: #f1f5f9 !important;
+    border: 1px dashed #94a3b8 !important;
+}
+
+/* Seletor compacto acessível de categoria e tipo de cobrança */
+.compact-category-combo,
+.compact-charge-combo {
+    font-size: 0.75rem;
+    min-width: 125px;
+}
+
+/* Badges de Tipo de Cobrança (CAPEX vs OPEX) */
+.badge-charge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 8px;
+    letter-spacing: 0.4px;
+}
+
+.badge-capex {
+    background-color: #f1f5f9;
+    color: #214b63;
+    border: 1px solid #cbd5e1;
+}
+
+.badge-opex {
+    background-color: #e6f4f2;
+    color: #008c77;
+    border: 1px solid #b2e2da;
+}
+
+/* Estado Vazio do Grupo */
+.empty-group-state {
+    background: #fafbfc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    margin: 12px;
+}
+
+.empty-state-icon-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #fef3c7;
+    border-radius: 50%;
+    color: #d97706;
+}
+
+.empty-state-icon {
+    --sds-c-icon-color-foreground-default: #d97706;
+}
+
+.empty-state-title {
+    font-size: 0.90rem;
+    font-weight: 700;
+    color: #334155;
+    margin: 4px 0 2px 0;
+}
+
+.empty-state-subtitle {
+    font-size: 0.80rem;
+}
+
+/* Cards de Resumo Executivo de Escopo (Apresentação Comercial) */
+.scope-kpi-card {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.scope-kpi-card.card-contracted {
+    border-left: 4px solid #214b63;
+    background: #f8fafc;
+}
+
+.scope-kpi-card.card-optional {
+    border-left: 4px solid #d97706;
+    background: #fffdfa;
+}
+
+.scope-kpi-card.card-total {
+    border-left: 4px solid #008c77;
+    background: #f0fbf9;
+}
+
+.scope-kpi-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+}
+
+.scope-kpi-val {
+    font-size: 0.88rem;
+    margin: 2px 0;
+}
+
+.scope-kpi-val.capex-val {
+    color: #1e293b;
+}
+
+.scope-kpi-val.opex-val {
+    color: #008c77;
+}
+
+.optional-text {
+    color: #b45309 !important;
+}
+
+/* Blocos de Categoria na Apresentação Comercial */
+.presentation-category-block {
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+.category-block-header {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.category-block-title {
+    font-size: 0.88rem;
+    color: #1e293b;
+}
+
+/* Header estilizado do modal de adicionar produto */
+.modal-header-brand {
+    background-color: #214b63;
+    color: #ffffff;
+}
+
+.modal-header-brand h2 {
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+.modal-header-brand p {
+    color: #e2e8f0 !important;
+}
