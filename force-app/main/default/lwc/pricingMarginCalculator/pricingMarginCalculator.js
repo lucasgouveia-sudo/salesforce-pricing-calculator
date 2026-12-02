@@ -226,6 +226,7 @@ export default class PricingMarginCalculator extends LightningElement {
 
     // Configuração de Materiais (Padrão MV no início + Materiais por Vertical)
     @track materialsConfig = JSON.parse(JSON.stringify(DEFAULT_MATERIALS_CONFIG));
+    @track isMaterialsModalOpen = false;
     @track editingVerticalId = null;
     @track tempVertical = {};
     @track isAddVerticalModalOpen = false;
@@ -299,8 +300,22 @@ export default class PricingMarginCalculator extends LightningElement {
     }
 
     // ==========================================
-    // CONFIGURAÇÃO DE MATERIAIS COMERCIAIS (AÇÕES)
+    // CONFIGURAÇÃO DE MATERIAIS COMERCIAIS & MODAL
     // ==========================================
+
+    handleOpenMaterialsModal() {
+        this.isMaterialsModalOpen = true;
+    }
+
+    handleCloseMaterialsModal() {
+        this.isMaterialsModalOpen = false;
+    }
+
+    handleSaveAndCloseMaterialsModal() {
+        this.saveMaterialsConfigSilently();
+        this.isMaterialsModalOpen = false;
+        this.showToast('Configuração de Materiais Salva', 'Todos os materiais e anexos foram salvos com sucesso e sincronizados com a proposta.', 'success');
+    }
 
     handleDefaultMvFieldChange(event) {
         const field = event.target.dataset.field;
@@ -318,6 +333,18 @@ export default class PricingMarginCalculator extends LightningElement {
         this.saveMaterialsConfigSilently();
     }
 
+    handleToggleDefaultMvActive() {
+        const currentActive = this.materialsConfig?.defaultMvMaterial?.active !== false;
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            defaultMvMaterial: {
+                ...this.materialsConfig.defaultMvMaterial,
+                active: !currentActive
+            }
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
     handleResetDefaultMvMaterial() {
         this.materialsConfig = {
             ...this.materialsConfig,
@@ -325,6 +352,133 @@ export default class PricingMarginCalculator extends LightningElement {
         };
         this.saveMaterialsConfigSilently();
         this.showToast('Restaurado', 'O Material Padrão MV foi restaurado para a configuração de fábrica.', 'info');
+    }
+
+    triggerMvFileInput() {
+        const input = this.template.querySelector('.mv-file-input');
+        if (input) input.click();
+    }
+
+    handleMvFileUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const fileName = file.name;
+        const fileSize = this.formatFileSize(file.size);
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            defaultMvMaterial: {
+                ...this.materialsConfig.defaultMvMaterial,
+                fileName: fileName,
+                fileSize: fileSize
+            }
+        };
+        this.saveMaterialsConfigSilently();
+        this.showToast('Arquivo Vinculado', `O arquivo "${fileName}" foi vinculado à Apresentação Principal da MV.`, 'success');
+    }
+
+    handleRemoveDefaultMvFile() {
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            defaultMvMaterial: {
+                ...this.materialsConfig.defaultMvMaterial,
+                fileName: '',
+                fileSize: ''
+            }
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    triggerVerticalFileInput(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const input = this.template.querySelector(`.v-file-input[data-id="${vId}"]`);
+        if (input) input.click();
+    }
+
+    handleVerticalFileUpload(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const file = event.target.files && event.target.files[0];
+        if (!vId || !file) return;
+
+        const fileName = file.name;
+        const fileSize = this.formatFileSize(file.size);
+
+        const updated = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === vId) {
+                return {
+                    ...v,
+                    fileName: fileName,
+                    fileSize: fileSize,
+                    isCustomized: true
+                };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updated
+        };
+        this.saveMaterialsConfigSilently();
+        this.showToast('Arquivo Vinculado', `O arquivo "${fileName}" foi vinculado à vertical selecionada.`, 'success');
+    }
+
+    handleRemoveVerticalFile(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        if (!vId) return;
+
+        const updated = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === vId) {
+                return {
+                    ...v,
+                    fileName: '',
+                    fileSize: ''
+                };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updated
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    handleVerticalFieldChange(event) {
+        const vId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        const field = event.target.dataset.field;
+        let value = event.detail.value !== undefined ? event.detail.value : event.target.value;
+        if (event.target.type === 'checkbox') {
+            value = event.target.checked;
+        }
+        if (!vId || !field) return;
+
+        const updated = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === vId) {
+                return {
+                    ...v,
+                    [field]: value,
+                    isCustomized: true
+                };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updated
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    formatFileSize(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
     }
 
     handleToggleVerticalActive(event) {
@@ -739,6 +893,28 @@ export default class PricingMarginCalculator extends LightningElement {
         return this.materialsConfig?.defaultMvMaterial || DEFAULT_MATERIALS_CONFIG.defaultMvMaterial;
     }
 
+    get mvMaterialPillClass() {
+        const active = this.materialsConfig?.defaultMvMaterial?.active !== false;
+        return `material-pill-btn ${active ? 'is-pill-active' : 'is-pill-inactive'}`;
+    }
+
+    get mvMaterialPillIcon() {
+        const active = this.materialsConfig?.defaultMvMaterial?.active !== false;
+        return active ? 'utility:check' : 'utility:add';
+    }
+
+    get mvFileButtonLabel() {
+        return this.materialsConfig?.defaultMvMaterial?.fileName ? 'Trocar Anexo' : 'Anexar Arquivo';
+    }
+
+    get hasMvFile() {
+        return Boolean(this.materialsConfig?.defaultMvMaterial?.fileName);
+    }
+
+    get activeMaterialsCount() {
+        return (this.activeMaterialsForPresentation || []).length;
+    }
+
     get verticalMaterialsList() {
         const list = this.materialsConfig?.verticalMaterials || DEFAULT_MATERIALS_CONFIG.verticalMaterials;
         return list.map(v => {
@@ -750,7 +926,11 @@ export default class PricingMarginCalculator extends LightningElement {
                 toggleLabel: v.active ? 'Ativo na Proposta' : 'Inativo',
                 toggleVariant: v.active ? 'brand' : 'neutral',
                 badgeText: v.name,
-                hasUrl: Boolean(v.url)
+                hasUrl: Boolean(v.url),
+                hasFile: Boolean(v.fileName),
+                fileButtonLabel: v.fileName ? 'Trocar Anexo' : 'Anexar Arquivo',
+                pillClass: `material-pill-btn ${v.active ? 'is-pill-active' : 'is-pill-inactive'}`,
+                pillIcon: v.active ? 'utility:check' : 'utility:add'
             };
         });
     }
@@ -764,7 +944,9 @@ export default class PricingMarginCalculator extends LightningElement {
                 isMvStandard: true,
                 displayOrder: 1,
                 badgeClass: 'badge-mv-standard',
-                badgeText: 'Padrão MV Obrigatório (Abertura)'
+                badgeText: 'Padrão MV Obrigatório (Abertura)',
+                hasFile: Boolean(def.fileName),
+                hasUrl: Boolean(def.url)
             });
         }
 
@@ -775,7 +957,9 @@ export default class PricingMarginCalculator extends LightningElement {
                 isMvStandard: false,
                 displayOrder: idx + 2,
                 badgeClass: v.badgeClass || 'badge-vertical',
-                badgeText: v.name
+                badgeText: v.name,
+                hasFile: Boolean(v.fileName),
+                hasUrl: Boolean(v.url)
             });
         });
 
@@ -1618,9 +1802,10 @@ export default class PricingMarginCalculator extends LightningElement {
         const activeMats = this.activeMaterialsForPresentation || [];
         const materialsText = activeMats.length > 0 ? activeMats.map(m => {
             const tag = m.isMvStandard ? '[PADRÃO MV - ABERTURA]' : `[VERTICAL: ${m.name}]`;
+            const fileLine = m.fileName ? `\n    Arquivo Anexo: ${m.fileName} (${m.fileSize || ''})` : '';
             const urlLine = m.url ? `\n    Acessar Material: ${m.url}` : '';
             const desc = m.embedOrContent || m.subtitle || '';
-            return `• ${tag} ${m.title}${urlLine}\n    ${desc}`;
+            return `• ${tag} ${m.title}${fileLine}${urlLine}\n    ${desc}`;
         }).join('\n\n') : 'Nenhum material anexado.';
 
         const textToCopy = `================================================
@@ -1835,6 +2020,7 @@ ${this.presentationState.notes}
             const borderCol = isMv ? '#008c77' : '#214b63';
             const bgCol = isMv ? '#f4faf9' : '#f8fafc';
             const badgeBg = isMv ? '#008c77' : '#214b63';
+            const fileHtml = m.fileName ? `<div style="display: inline-block; margin-top: 6px; margin-right: 8px; font-size: 11px; background: #e0f2f1; color: #004d40; padding: 3px 8px; border-radius: 4px; font-weight: 600;">&#128206; Arquivo Anexo: <strong>${m.fileName}</strong> ${m.fileSize ? `(${m.fileSize})` : ''}</div>` : '';
             const linkHtml = m.url ? `<a href="${m.url}" target="_blank" style="display: inline-block; margin-top: 6px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600;">&#128279; Acessar Apresentação / Material &rarr;</a>` : '';
             const desc = m.embedOrContent || m.subtitle || '';
 
@@ -1846,7 +2032,10 @@ ${this.presentationState.notes}
                     </div>
                     <div style="font-size: 13px; font-weight: 700; color: #162e3d; margin-bottom: 3px;">${m.title}</div>
                     ${desc ? `<div style="font-size: 11.5px; color: #435b66; line-height: 1.45;">${desc}</div>` : ''}
-                    ${linkHtml}
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+                        ${fileHtml}
+                        ${linkHtml}
+                    </div>
                 </div>
             `;
         }).join('');

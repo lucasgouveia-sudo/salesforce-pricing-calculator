@@ -98,6 +98,16 @@
                             <lightning-badge label="Rascunho Local Ativo" class="badge-draft slds-var-m-right_small"></lightning-badge>
                         </template>
 
+                        <!-- Ícone de Engrenagem Minimalista ao lado do X -->
+                        <lightning-button-icon 
+                            icon-name="utility:settings" 
+                            variant="border-filled" 
+                            alternative-text="Configurar Materiais e Anexos" 
+                            title="Configurar Materiais e Anexos da Apresentação"
+                            onclick={handleOpenMaterialsModal}
+                            class="slds-var-m-right_xx-small">
+                        </lightning-button-icon>
+
                         <lightning-button-icon 
                             icon-name="utility:close" 
                             variant="border-filled" 
@@ -265,6 +275,60 @@
                                             onclick={handleAddProductToGroup}
                                             data-group-id="BASE">
                                         </lightning-button>
+                                    </div>
+                                </div>
+
+                                <!-- SELEÇÃO RÁPIDA DE MATERIAIS NA CALCULADORA -->
+                                <div class="materials-quick-selector slds-box slds-box_small slds-theme_shade slds-var-m-bottom_medium">
+                                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                            <lightning-icon icon-name="utility:attach" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                            <span class="slds-text-title_bold">Materiais &amp; Livros da Proposta:</span>
+                                            <span class="slds-badge slds-badge_lightest slds-var-m-left_x-small">{activeMaterialsCount} ativo(s)</span>
+                                        </div>
+                                        <div>
+                                            <lightning-button 
+                                                label="Gerenciar Anexos &amp; Verticais" 
+                                                icon-name="utility:settings" 
+                                                size="x-small" 
+                                                variant="base" 
+                                                onclick={handleOpenMaterialsModal}
+                                                title="Configurar arquivos e apresentações vinculadas">
+                                            </lightning-button>
+                                        </div>
+                                    </div>
+                                    <div class="materials-pills-row slds-grid slds-wrap slds-gutters_xx-small">
+                                        <!-- Pílula Material Padrão MV -->
+                                        <div class="slds-col slds-var-m-vertical_xx-small">
+                                            <button 
+                                                type="button"
+                                                class={mvMaterialPillClass} 
+                                                onclick={handleToggleDefaultMvActive}
+                                                title="Clique para ativar/desativar na proposta">
+                                                <lightning-icon icon-name={mvMaterialPillIcon} size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                <span>Padrão Institucional MV</span>
+                                                <template if:true={defaultMvMaterial.fileName}>
+                                                    <lightning-badge label="Anexo PDF" class="slds-var-m-left_xx-small badge-file-attached"></lightning-badge>
+                                                </template>
+                                            </button>
+                                        </div>
+                                        <!-- Pílulas das Verticais -->
+                                        <template for:each={verticalMaterialsList} for:item="v">
+                                            <div key={v.id} class="slds-col slds-var-m-vertical_xx-small">
+                                                <button 
+                                                    type="button"
+                                                    class={v.pillClass} 
+                                                    data-id={v.id}
+                                                    onclick={handleToggleVerticalActive}
+                                                    title="Clique para ativar/desativar esta vertical na proposta">
+                                                    <lightning-icon icon-name={v.pillIcon} size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                    <span>{v.name}</span>
+                                                    <template if:true={v.fileName}>
+                                                        <lightning-badge label="Anexo PDF" class="slds-var-m-left_xx-small badge-file-attached"></lightning-badge>
+                                                    </template>
+                                                </button>
+                                            </div>
+                                        </template>
                                     </div>
                                 </div>
 
@@ -579,15 +643,6 @@
                                             title="Recarrega os totais e descontos do cenário ativo">
                                         </lightning-button>
                                         <lightning-button 
-                                            label="Configurar Materiais" 
-                                            icon-name="utility:attach" 
-                                            size="small"
-                                            variant="neutral" 
-                                            onclick={goToMaterialsTab}
-                                            class="slds-var-m-right_xx-small"
-                                            title="Configurar material institucional MV e livros por vertical">
-                                        </lightning-button>
-                                        <lightning-button 
                                             label="Copiar Resumo" 
                                             icon-name="utility:copy" 
                                             size="small"
@@ -666,7 +721,7 @@
                                                     <lightning-icon icon-name="utility:attach" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
                                                     <span class="slds-text-title_bold">Materiais &amp; Anexos Comerciais Ativos na Proposta</span>
                                                 </div>
-                                                <lightning-button label="Gerenciar Materiais" icon-name="utility:edit" size="x-small" variant="base" onclick={goToMaterialsTab}></lightning-button>
+                                                <lightning-button label="Gerenciar Materiais &amp; Anexos" icon-name="utility:settings" size="x-small" variant="base" onclick={handleOpenMaterialsModal}></lightning-button>
                                             </div>
                                             <template if:true={hasActiveMaterials}>
                                                 <div class="slds-grid slds-wrap slds-gutters_x-small slds-var-m-top_xx-small">
@@ -678,6 +733,12 @@
                                                                     <span class="text-muted slds-text-body_small">#{mat.displayOrder}</span>
                                                                 </div>
                                                                 <div class="slds-text-title_bold slds-truncate slds-var-m-top_xx-small">{mat.title}</div>
+                                                                <template if:true={mat.hasFile}>
+                                                                    <div class="slds-text-body_small text-muted slds-truncate slds-var-m-top_xx-small">
+                                                                        <lightning-icon icon-name="utility:attach" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                                        <span>Arquivo: <strong>{mat.fileName}</strong> ({mat.fileSize})</span>
+                                                                    </div>
+                                                                </template>
                                                                 <template if:true={mat.url}>
                                                                     <a href={mat.url} target="_blank" class="material-card-link slds-truncate slds-text-body_small">
                                                                         <lightning-icon icon-name="utility:link" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
@@ -690,7 +751,7 @@
                                                 </div>
                                             </template>
                                             <template if:false={hasActiveMaterials}>
-                                                <div class="text-muted slds-text-body_small slds-var-p-around_x-small">Nenhum material ativo. Configure na aba "3. Configuração de Materiais".</div>
+                                                <div class="text-muted slds-text-body_small slds-var-p-around_x-small">Nenhum material ativo. Clique no ícone de engrenagem no topo para configurar anexos e materiais.</div>
                                             </template>
                                         </div>
 
@@ -915,6 +976,15 @@
                                                                 <template if:true={mat.embedOrContent}>
                                                                     <div class="material-content-preview slds-text-body_small slds-var-m-bottom_xx-small">{mat.embedOrContent}</div>
                                                                 </template>
+                                                                <template if:true={mat.hasFile}>
+                                                                    <div class="slds-box slds-box_xx-small slds-theme_shade slds-var-m-top_xx-small slds-grid slds-grid_vertical-align-center">
+                                                                        <lightning-icon icon-name="doctype:attachment" size="x-small" class="slds-var-m-right_x-small"></lightning-icon>
+                                                                        <span class="slds-text-body_small font-weight-bold slds-truncate">Arquivo Vinculado: {mat.fileName}</span>
+                                                                        <template if:true={mat.fileSize}>
+                                                                            <span class="slds-text-body_small text-muted slds-var-m-left_xx-small">({mat.fileSize})</span>
+                                                                        </template>
+                                                                    </div>
+                                                                </template>
                                                                 <template if:true={mat.url}>
                                                                     <a href={mat.url} target="_blank" class="slds-button slds-button_brand slds-button_stretch slds-var-m-top_xx-small material-btn-link">
                                                                         <lightning-icon icon-name="utility:preview" size="xx-small" variant="inverse" class="slds-var-m-right_xx-small"></lightning-icon>
@@ -1107,287 +1177,7 @@
                             </div>
                         </lightning-tab>
 
-                        <!-- ABA 3: CONFIGURAÇÃO DE MATERIAIS COMERCIAIS (PADRÃO MV & VERTICAIS) -->
-                        <lightning-tab label="3. Configuração de Materiais" value="materials">
-                            <div class="slds-var-p-around_small">
-                                
-                                <!-- CABEÇALHO E AÇÕES DA ABA DE MATERIAIS -->
-                                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_medium slds-p-bottom_x-small border-bottom">
-                                    <div>
-                                        <h3 class="slds-text-heading_small font-weight-bold text-brand">
-                                            Gerenciador de Materiais e Books Comerciais MV
-                                        </h3>
-                                        <p class="slds-text-body_small text-muted">
-                                            Personalize a apresentação institucional padrão e os materiais por vertical que compõem a narrativa comercial.
-                                        </p>
-                                    </div>
-                                    <div class="slds-grid">
-                                        <lightning-button 
-                                            label="Restaurar Todos Padrões" 
-                                            icon-name="utility:refresh" 
-                                            variant="neutral" 
-                                            size="small"
-                                            onclick={handleResetAllMaterialsToFactory}
-                                            class="slds-var-m-right_x-small"
-                                            title="Volta todos os materiais e links para a configuração padrão de fábrica da MV">
-                                        </lightning-button>
-                                        <lightning-button 
-                                            label="Salvar Alterações" 
-                                            icon-name="utility:save" 
-                                            variant="brand" 
-                                            size="small"
-                                            onclick={handleSaveAllMaterialsConfig}
-                                            class="slds-var-m-right_x-small"
-                                            title="Salva as edições e aplica imediatamente na seleção rápida da proposta">
-                                        </lightning-button>
-                                        <lightning-button 
-                                            label="Ir para Apresentação" 
-                                            icon-name="utility:forward" 
-                                            variant="neutral" 
-                                            size="small"
-                                            onclick={goToPresentationTab}
-                                            title="Ver resultado na Apresentação Comercial">
-                                        </lightning-button>
-                                    </div>
-                                </div>
-
-                                <!-- SEÇÃO 1: MATERIAL PADRÃO MV (INÍCIO OBRIGATÓRIO DA APRESENTAÇÃO) -->
-                                <div class="slds-box slds-theme_default slds-var-m-bottom_medium material-mv-box">
-                                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_small">
-                                        <div class="slds-grid slds-grid_vertical-align-center">
-                                            <div class="mv-order-badge slds-var-m-right_small">1</div>
-                                            <div>
-                                                <div class="slds-grid slds-grid_vertical-align-center">
-                                                    <span class="badge-tag badge-licenca slds-var-m-right_x-small">Padrão Institucional MV</span>
-                                                    <span class="slds-text-title_bold slds-text-heading_small">Material Padrão MV (Início Obrigatório da Apresentação)</span>
-                                                </div>
-                                                <p class="slds-text-body_small text-muted">
-                                                    Apresentado sempre no início da proposta executiva para estabelecer autoridade, certificações internacionais e governança.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div class="slds-grid slds-grid_vertical-align-center">
-                                            <lightning-input 
-                                                type="toggle" 
-                                                label="Incluir na Proposta" 
-                                                checked={defaultMvMaterial.active} 
-                                                data-field="active" 
-                                                onchange={handleDefaultMvFieldChange}
-                                                class="slds-var-m-right_small">
-                                            </lightning-input>
-                                            <lightning-button 
-                                                label="Restaurar Padrão MV" 
-                                                icon-name="utility:undo" 
-                                                size="x-small" 
-                                                variant="neutral" 
-                                                onclick={handleResetDefaultMvMaterial}
-                                                title="Restaura os textos e links oficiais da MV">
-                                            </lightning-button>
-                                        </div>
-                                    </div>
-
-                                    <div class="slds-grid slds-wrap slds-gutters">
-                                        <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12">
-                                            <lightning-input 
-                                                type="text" 
-                                                label="Título do Material / Apresentação" 
-                                                value={defaultMvMaterial.title} 
-                                                data-field="title" 
-                                                onchange={handleDefaultMvFieldChange}
-                                                class="slds-var-m-bottom_x-small"
-                                                required>
-                                            </lightning-input>
-                                        </div>
-                                        <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
-                                            <lightning-combobox
-                                                label="Tipo de Material"
-                                                value={defaultMvMaterial.type}
-                                                options={materialTypeOptions}
-                                                data-field="type"
-                                                onchange={handleDefaultMvFieldChange}
-                                                class="slds-var-m-bottom_x-small">
-                                            </lightning-combobox>
-                                        </div>
-
-                                        <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_x-small">
-                                            <lightning-input 
-                                                type="url" 
-                                                label="Link da Apresentação / Arquivo / Apresentação Interativa (URL)" 
-                                                value={defaultMvMaterial.url} 
-                                                data-field="url" 
-                                                placeholder="https://mv.com.br/... ou link do Google Drive/OneDrive/Sharepoint"
-                                                onchange={handleDefaultMvFieldChange}>
-                                            </lightning-input>
-                                        </div>
-
-                                        <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_x-small">
-                                            <lightning-input 
-                                                type="text" 
-                                                label="Subtítulo / Resumo em Uma Linha" 
-                                                value={defaultMvMaterial.subtitle} 
-                                                data-field="subtitle" 
-                                                onchange={handleDefaultMvFieldChange}>
-                                            </lightning-input>
-                                        </div>
-
-                                        <div class="slds-col slds-size_1-of-1">
-                                            <lightning-textarea 
-                                                label="Conteúdo Textual / Resumo Executivo Institucional" 
-                                                value={defaultMvMaterial.embedOrContent} 
-                                                data-field="embedOrContent" 
-                                                rows="2"
-                                                onchange={handleDefaultMvFieldChange}
-                                                placeholder="Insira os principais tópicos institucionais da MV que serão impressos na proposta.">
-                                            </lightning-textarea>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- SEÇÃO 2: MATERIAIS POR VERTICAL -->
-                                <div class="slds-box slds-theme_default">
-                                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_small border-bottom slds-p-bottom_xx-small">
-                                        <div>
-                                            <h4 class="slds-text-heading_small font-weight-bold text-brand">
-                                                Materiais e Books por Vertical de Negócio
-                                            </h4>
-                                            <p class="slds-text-body_small text-muted">
-                                                Ative ou edite os materiais específicos conforme as verticais contempladas na negociação.
-                                            </p>
-                                        </div>
-                                        <lightning-button 
-                                            label="+ Nova Vertical Personalizada" 
-                                            icon-name="utility:add" 
-                                            variant="neutral" 
-                                            size="small"
-                                            onclick={handleOpenAddVerticalModal}>
-                                        </lightning-button>
-                                    </div>
-
-                                    <!-- LISTAGEM DE CARDS DAS VERTICAIS -->
-                                    <div class="slds-grid slds-wrap slds-gutters">
-                                        <template for:each={verticalMaterialsList} for:item="v">
-                                            <div key={v.id} class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_small">
-                                                <div class={v.cardClass}>
-                                                    
-                                                    <!-- MODO LEITURA / VISUALIZAÇÃO DO CARD -->
-                                                    <template if:false={v.isEditing}>
-                                                        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
-                                                            <div class="slds-grid slds-grid_vertical-align-center">
-                                                                <span class={v.badgeClass}>{v.name}</span>
-                                                                <template if:true={v.isCustomized}>
-                                                                    <lightning-badge label="Editado" class="slds-var-m-left_xx-small badge-edited"></lightning-badge>
-                                                                </template>
-                                                            </div>
-                                                            <div class="slds-grid slds-grid_vertical-align-center">
-                                                                <lightning-button 
-                                                                    label={v.toggleLabel} 
-                                                                    variant={v.toggleVariant} 
-                                                                    size="x-small" 
-                                                                    data-id={v.id}
-                                                                    onclick={handleToggleVerticalActive}
-                                                                    class="slds-var-m-right_xx-small">
-                                                                </lightning-button>
-                                                                <lightning-button-icon 
-                                                                    icon-name="utility:edit" 
-                                                                    alternative-text="Editar Material" 
-                                                                    size="small" 
-                                                                    data-id={v.id}
-                                                                    onclick={handleStartEditVertical}
-                                                                    class="slds-var-m-right_xx-small">
-                                                                </lightning-button-icon>
-                                                                <template if:true={v.isUserCreated}>
-                                                                    <lightning-button-icon 
-                                                                        icon-name="utility:delete" 
-                                                                        alternative-text="Remover Vertical" 
-                                                                        size="small" 
-                                                                        variant="border-filled"
-                                                                        data-id={v.id}
-                                                                        onclick={handleDeleteCustomVertical}>
-                                                                    </lightning-button-icon>
-                                                                </template>
-                                                                <template if:false={v.isUserCreated}>
-                                                                    <lightning-button-icon 
-                                                                        icon-name="utility:undo" 
-                                                                        alternative-text="Restaurar Padrão da Vertical" 
-                                                                        size="small" 
-                                                                        variant="border-filled"
-                                                                        data-id={v.id}
-                                                                        onclick={handleResetVerticalMaterial}
-                                                                        title="Restaurar material padrão desta vertical">
-                                                                    </lightning-button-icon>
-                                                                </template>
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="slds-text-title_bold slds-var-m-bottom_xx-small vertical-card-title">{v.title}</div>
-                                                        <div class="slds-text-body_small text-muted slds-var-m-bottom_xx-small">{v.subtitle}</div>
-                                                        <template if:true={v.embedOrContent}>
-                                                            <div class="slds-text-body_small slds-var-m-bottom_xx-small vertical-card-content">{v.embedOrContent}</div>
-                                                        </template>
-                                                        <template if:true={v.hasUrl}>
-                                                            <div class="slds-var-m-top_xx-small">
-                                                                <a href={v.url} target="_blank" class="vertical-link slds-text-body_small">
-                                                                    <lightning-icon icon-name="utility:link" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
-                                                                    {v.url}
-                                                                </a>
-                                                            </div>
-                                                        </template>
-                                                    </template>
-
-                                                    <!-- MODO EDIÇÃO INLINE DO CARD -->
-                                                    <template if:true={v.isEditing}>
-                                                        <div class="slds-var-p-around_x-small inline-edit-box">
-                                                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
-                                                                <span class="slds-text-title_bold text-brand">Editando: {v.name}</span>
-                                                                <div>
-                                                                    <lightning-button label="Cancelar" size="x-small" onclick={handleCancelEditVertical} class="slds-var-m-right_xx-small"></lightning-button>
-                                                                    <lightning-button label="Salvar" variant="brand" size="x-small" onclick={handleSaveVerticalEdit}></lightning-button>
-                                                                </div>
-                                                            </div>
-                                                            <lightning-input 
-                                                                type="text" 
-                                                                label="Título do Livro / Material" 
-                                                                value={tempVertical.title} 
-                                                                data-field="title" 
-                                                                onchange={handleTempVerticalFieldChange}
-                                                                class="slds-var-m-bottom_xx-small" 
-                                                                required>
-                                                            </lightning-input>
-                                                            <lightning-input 
-                                                                type="text" 
-                                                                label="Subtítulo / Módulos Principais" 
-                                                                value={tempVertical.subtitle} 
-                                                                data-field="subtitle" 
-                                                                onchange={handleTempVerticalFieldChange}
-                                                                class="slds-var-m-bottom_xx-small">
-                                                            </lightning-input>
-                                                            <lightning-input 
-                                                                type="url" 
-                                                                label="Link / URL do Material da Vertical" 
-                                                                value={tempVertical.url} 
-                                                                data-field="url" 
-                                                                onchange={handleTempVerticalFieldChange}
-                                                                placeholder="https://..."
-                                                                class="slds-var-m-bottom_xx-small">
-                                                            </lightning-input>
-                                                            <lightning-textarea 
-                                                                label="Conteúdo / Resumo do Escopo da Vertical" 
-                                                                value={tempVertical.embedOrContent} 
-                                                                data-field="embedOrContent" 
-                                                                rows="2"
-                                                                onchange={handleTempVerticalFieldChange}>
-                                                            </lightning-textarea>
-                                                        </div>
-                                                    </template>
-
-                                                </div>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </lightning-tab>
+                        
                     </lightning-tabset>
 
                     <!-- ALERTA DE RASCUNHO LOCAL -->
@@ -1557,4 +1347,299 @@
         </section>
         <div class="slds-backdrop slds-backdrop_open"></div>
     </template>
+
+    <!-- MODAL DE CONFIGURAÇÃO DE MATERIAIS E ANEXOS (ENGRENAGEM AO LADO DO X) -->
+    <template if:true={isMaterialsModalOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large" aria-modal="true">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header modal-header-brand slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                    <div class="slds-grid slds-grid_vertical-align-center">
+                        <lightning-icon icon-name="utility:settings" size="small" variant="inverse" class="slds-var-m-right_small"></lightning-icon>
+                        <div>
+                            <h2 class="slds-text-heading_medium slds-hyphenate" style="color: #ffffff; font-weight: 700;">
+                                Configuração de Materiais &amp; Anexos
+                            </h2>
+                            <p class="slds-text-body_small text-muted" style="color: #d1e7dd; margin: 0;">
+                                Vincule arquivos e apresentações à abertura da proposta e a cada vertical de negócio.
+                            </p>
+                        </div>
+                    </div>
+                    <lightning-button-icon icon-name="utility:close" variant="bare-inverse" size="large" alternative-text="Fechar" onclick={handleCloseMaterialsModal}></lightning-button-icon>
+                </header>
+                
+                <div class="slds-modal__content slds-var-p-around_medium materials-modal-scroll">
+                    <!-- SEÇÃO 1: APRESENTAÇÃO PRINCIPAL DA MV (ABERTURA DA APRESENTAÇÃO) -->
+                    <div class="slds-box slds-theme_default slds-var-m-bottom_medium material-mv-box">
+                        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_small border-bottom slds-p-bottom_xx-small">
+                            <div class="slds-grid slds-grid_vertical-align-center">
+                                <div class="mv-order-badge slds-var-m-right_small">1</div>
+                                <div>
+                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                        <span class="badge-tag badge-licenca slds-var-m-right_x-small">Abertura Institucional</span>
+                                        <span class="slds-text-title_bold slds-text-heading_small">Apresentação Principal da MV</span>
+                                    </div>
+                                    <p class="slds-text-body_small text-muted">
+                                        Material padrão exibido no início da proposta para apresentar a autoridade e ecossistema MV.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="slds-grid slds-grid_vertical-align-center">
+                                <lightning-input 
+                                    type="toggle" 
+                                    label="Incluir na Proposta" 
+                                    checked={defaultMvMaterial.active} 
+                                    data-field="active" 
+                                    onchange={handleDefaultMvFieldChange}
+                                    class="slds-var-m-right_small">
+                                </lightning-input>
+                                <lightning-button 
+                                    label="Restaurar Padrão" 
+                                    icon-name="utility:undo" 
+                                    size="x-small" 
+                                    variant="neutral" 
+                                    onclick={handleResetDefaultMvMaterial}
+                                    title="Restaura os textos originais da MV">
+                                </lightning-button>
+                            </div>
+                        </div>
+
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12 slds-var-m-bottom_x-small">
+                                <lightning-input 
+                                    type="text" 
+                                    label="Título da Apresentação Principal" 
+                                    value={defaultMvMaterial.title} 
+                                    data-field="title" 
+                                    onchange={handleDefaultMvFieldChange}
+                                    required>
+                                </lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-var-m-bottom_x-small">
+                                <label class="slds-form-element__label font-weight-bold">Anexo de Arquivo (PDF / PPTX)</label>
+                                <div class="file-attach-wrapper">
+                                    <input type="file" class="mv-file-input slds-hide" accept=".pdf,.ppt,.pptx,.doc,.docx" onchange={handleMvFileUpload} />
+                                    <lightning-button 
+                                        label={mvFileButtonLabel} 
+                                        icon-name="utility:attach" 
+                                        variant="neutral" 
+                                        class="slds-button_stretch"
+                                        onclick={triggerMvFileInput}>
+                                    </lightning-button>
+                                </div>
+                                <template if:true={hasMvFile}>
+                                    <div class="attached-file-pill slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-top_xx-small">
+                                        <div class="slds-grid slds-grid_vertical-align-center slds-truncate">
+                                            <lightning-icon icon-name="doctype:pdf" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                            <span class="file-name-text slds-truncate">{defaultMvMaterial.fileName}</span>
+                                            <span class="file-size-text text-muted slds-var-m-left_xx-small">({defaultMvMaterial.fileSize})</span>
+                                        </div>
+                                        <lightning-button-icon icon-name="utility:close" size="xx-small" variant="bare" title="Remover anexo" onclick={handleRemoveDefaultMvFile}></lightning-button-icon>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_x-small">
+                                <lightning-input 
+                                    type="url" 
+                                    label="Link / URL da Apresentação Virtual (Google Drive / OneDrive / Portal)" 
+                                    value={defaultMvMaterial.url} 
+                                    data-field="url" 
+                                    placeholder="https://mv.com.br/... ou link na nuvem"
+                                    onchange={handleDefaultMvFieldChange}>
+                                </lightning-input>
+                            </div>
+
+                            <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_x-small">
+                                <lightning-input 
+                                    type="text" 
+                                    label="Subtítulo / Mensagem de Abertura" 
+                                    value={defaultMvMaterial.subtitle} 
+                                    data-field="subtitle" 
+                                    onchange={handleDefaultMvFieldChange}>
+                                </lightning-input>
+                            </div>
+
+                            <div class="slds-col slds-size_1-of-1">
+                                <lightning-textarea 
+                                    label="Conteúdo / Resumo Executivo Institucional" 
+                                    value={defaultMvMaterial.embedOrContent} 
+                                    data-field="embedOrContent" 
+                                    rows="2"
+                                    onchange={handleDefaultMvFieldChange}>
+                                </lightning-textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEÇÃO 2: MATERIAIS E ANEXOS POR VERTICAL -->
+                    <div class="slds-box slds-theme_default">
+                        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_small border-bottom slds-p-bottom_xx-small">
+                            <div>
+                                <h4 class="slds-text-heading_small font-weight-bold text-brand">
+                                    Materiais &amp; Anexos por Vertical de Negócio
+                                </h4>
+                                <p class="slds-text-body_small text-muted">
+                                    Vincule um arquivo ou link comercial para cada vertical presente na negociação.
+                                </p>
+                            </div>
+                            <lightning-button 
+                                label="+ Nova Vertical" 
+                                icon-name="utility:add" 
+                                variant="neutral" 
+                                size="small" 
+                                onclick={handleOpenAddVerticalModal}>
+                            </lightning-button>
+                        </div>
+
+                        <!-- LISTAGEM DE CARDS DAS VERTICAIS -->
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <template for:each={verticalMaterialsList} for:item="v">
+                                <div key={v.id} class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_small">
+                                    <div class={v.cardClass}>
+                                        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <span class={v.badgeClass}>{v.name}</span>
+                                                <template if:true={v.isCustomized}>
+                                                    <lightning-badge label="Editado" class="slds-var-m-left_xx-small badge-edited"></lightning-badge>
+                                                </template>
+                                            </div>
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <lightning-button 
+                                                    label={v.toggleLabel} 
+                                                    variant={v.toggleVariant} 
+                                                    size="x-small" 
+                                                    data-id={v.id}
+                                                    onclick={handleToggleVerticalActive}
+                                                    class="slds-var-m-right_xx-small">
+                                                </lightning-button>
+                                                <template if:true={v.isUserCreated}>
+                                                    <lightning-button-icon 
+                                                        icon-name="utility:delete" 
+                                                        alternative-text="Remover Vertical" 
+                                                        size="small" 
+                                                        variant="border-filled"
+                                                        data-id={v.id}
+                                                        onclick={handleDeleteCustomVertical}>
+                                                    </lightning-button-icon>
+                                                </template>
+                                                <template if:false={v.isUserCreated}>
+                                                    <lightning-button-icon 
+                                                        icon-name="utility:undo" 
+                                                        alternative-text="Restaurar Padrão da Vertical" 
+                                                        size="small" 
+                                                        variant="border-filled" 
+                                                        data-id={v.id}
+                                                        onclick={handleResetVerticalMaterial}
+                                                        title="Restaurar padrão original desta vertical">
+                                                    </lightning-button-icon>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <div class="slds-grid slds-wrap slds-gutters_xx-small slds-var-m-top_xx-small">
+                                            <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_xx-small">
+                                                <lightning-input 
+                                                    type="text" 
+                                                    label="Título do Material / Book" 
+                                                    value={v.title} 
+                                                    data-id={v.id}
+                                                    data-field="title" 
+                                                    onchange={handleVerticalFieldChange}
+                                                    required>
+                                                </lightning-input>
+                                            </div>
+
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_xx-small">
+                                                <lightning-input 
+                                                    type="url" 
+                                                    label="Link / URL" 
+                                                    value={v.url} 
+                                                    data-id={v.id}
+                                                    data-field="url" 
+                                                    placeholder="https://..."
+                                                    onchange={handleVerticalFieldChange}>
+                                                </lightning-input>
+                                            </div>
+
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_xx-small">
+                                                <label class="slds-form-element__label font-weight-bold">Arquivo da Vertical</label>
+                                                <input type="file" data-id={v.id} class="v-file-input slds-hide" accept=".pdf,.ppt,.pptx,.doc,.docx" onchange={handleVerticalFileUpload} />
+                                                <lightning-button 
+                                                    label={v.fileButtonLabel} 
+                                                    icon-name="utility:attach" 
+                                                    size="small"
+                                                    data-id={v.id}
+                                                    class="slds-button_stretch"
+                                                    onclick={triggerVerticalFileInput}>
+                                                </lightning-button>
+                                                <template if:true={v.hasFile}>
+                                                    <div class="attached-file-pill slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-top_xx-small">
+                                                        <div class="slds-grid slds-grid_vertical-align-center slds-truncate">
+                                                            <lightning-icon icon-name="doctype:pdf" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                            <span class="file-name-text slds-truncate">{v.fileName}</span>
+                                                            <span class="file-size-text text-muted slds-var-m-left_xx-small">({v.fileSize})</span>
+                                                        </div>
+                                                        <lightning-button-icon icon-name="utility:close" size="xx-small" variant="bare" title="Remover anexo" data-id={v.id} onclick={handleRemoveVerticalFile}></lightning-button-icon>
+                                                    </div>
+                                                </template>
+                                            </div>
+
+                                            <div class="slds-col slds-size_1-of-1 slds-var-m-bottom_xx-small">
+                                                <lightning-input 
+                                                    type="text" 
+                                                    label="Subtítulo / Módulos" 
+                                                    value={v.subtitle} 
+                                                    data-id={v.id}
+                                                    data-field="subtitle" 
+                                                    onchange={handleVerticalFieldChange}>
+                                                </lightning-input>
+                                            </div>
+
+                                            <div class="slds-col slds-size_1-of-1">
+                                                <lightning-textarea 
+                                                    label="Resumo do Escopo da Vertical" 
+                                                    value={v.embedOrContent} 
+                                                    data-id={v.id}
+                                                    data-field="embedOrContent" 
+                                                    rows="2"
+                                                    onchange={handleVerticalFieldChange}>
+                                                </lightning-textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="slds-modal__footer slds-grid slds-grid_align-spread">
+                    <div>
+                        <lightning-button 
+                            label="Restaurar Padrões de Fábrica" 
+                            icon-name="utility:refresh" 
+                            variant="neutral" 
+                            onclick={handleResetAllMaterialsToFactory}>
+                        </lightning-button>
+                    </div>
+                    <div>
+                        <lightning-button 
+                            label="Fechar" 
+                            variant="neutral" 
+                            onclick={handleCloseMaterialsModal} 
+                            class="slds-var-m-right_x-small">
+                        </lightning-button>
+                        <lightning-button 
+                            label="Salvar e Concluir" 
+                            icon-name="utility:check" 
+                            variant="brand" 
+                            onclick={handleSaveAndCloseMaterialsModal}>
+                        </lightning-button>
+                    </div>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
 </template>
