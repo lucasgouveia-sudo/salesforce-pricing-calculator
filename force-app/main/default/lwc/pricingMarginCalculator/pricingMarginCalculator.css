@@ -1,0 +1,449 @@
+/* Card Compacto Inicial */
+.compact-card-container {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.compact-summary-bar {
+    background-color: #f8fafb;
+    border: 1px solid #d9e6eb;
+    border-left: 3px solid #008c77;
+    border-radius: 6px;
+    padding: 10px 14px;
+}
+
+.btn-open-calc {
+    font-weight: 600;
+}
+
+/* Modal Estilizado e Espaçoso */
+.modal-wide {
+    width: 94% !important;
+    max-width: 1280px !important;
+}
+
+.brand-logo-modal {
+    height: 34px;
+    width: auto;
+    max-width: 75px;
+    object-fit: contain;
+}
+
+.table-scroll {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.active-scenario-pill {
+    background-color: #edf7f5;
+    color: #008c77;
+    border: 1px solid #bfe2dc;
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* KPI Cards da Simulação */
+.kpi-card {
+    background: #f8fafd;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.kpi-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 4px 0;
+}
+
+.kpi-sub {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.text-success { color: #16a34a !important; }
+.text-warning { color: #d97706 !important; }
+.text-danger { color: #dc2626 !important; }
+.text-discount { color: #2563eb !important; }
+.text-muted { color: #64748b !important; }
+
+/* Badges de Conectividade e Rascunho */
+.badge-online {
+    background-color: #dcfce7;
+    color: #15803d;
+    font-weight: 600;
+}
+
+.badge-offline {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.badge-draft {
+    background-color: #fef3c7;
+    color: #b45309;
+    font-weight: 600;
+}
+
+/* Badges por Linha de Receita */
+.badge-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-manutencao {
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.badge-consultoria {
+    background-color: #f3e8ff;
+    color: #7e22ce;
+}
+
+.badge-licenca {
+    background-color: #ecfdf5;
+    color: #047857;
+}
+
+.badge-other {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+/* Margem Pill */
+.margin-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.margin-good {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.margin-warning {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.margin-danger {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Tabela e Inputs */
+.table-container {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+
+.table-header {
+    background-color: #f8fafd;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.compact-input {
+    max-width: 140px;
+}
+
+.filter-combo {
+    width: 220px;
+}
+
+.font-weight-bold {
+    font-weight: 600;
+}
+
+/* Caixa de Comparação de Cenários */
+.comparison-box {
+    border-radius: 8px;
+    border: 1px dashed #bfe2dc;
+    background: #f7fafb;
+}
+
+.scenario-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 14px;
+    transition: all 0.2s ease;
+}
+
+.active-scenario-box {
+    border: 2px solid #008c77;
+    box-shadow: 0 4px 6px -1px rgba(0, 140, 119, 0.15);
+}
+
+.compare-metric {
+    font-size: 0.85rem;
+    margin-top: 6px;
+    color: #334155;
+}
+
+/* ================================================= */
+/* ESTILOS DA APRESENTAÇÃO COMERCIAL EXECUTIVA MODERNA */
+/* ================================================= */
+
+.exec-presentation-wrapper {
+    background-color: #f8fafd;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+.exec-action-bar {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 14px;
+}
+
+.exec-sheet {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 20px 24px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+.compact-header-input {
+    margin-bottom: 0;
+}
+
+.compact-textarea {
+    font-size: 0.85rem;
+}
+
+/* Grid de Tiles de Investimento */
+.exec-kpi-grid {
+    margin-top: 6px;
+}
+
+.exec-kpi-tile {
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 1px solid #e2e8f0;
+}
+
+.tile-list {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+.tile-list .tile-number {
+    color: #475569;
+}
+
+.tile-discount {
+    background: #edf7f5;
+    border-color: #bfe2dc;
+}
+.tile-discount .tile-number {
+    color: #008c77;
+}
+
+.tile-total {
+    background: #f0f5f8;
+    border-color: #cde0e8;
+}
+.tile-total .tile-number {
+    color: #214b63;
+}
+
+.tile-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #5a7382;
+}
+
+.tile-number {
+    font-size: 1.45rem;
+    font-weight: 800;
+    margin: 4px 0 2px 0;
+}
+
+.tile-caption {
+    font-size: 0.75rem;
+    color: #7b94a4;
+}
+
+/* Tabela Executiva de Linhas de Receita */
+.exec-section-header {
+    border-bottom: 1px solid #d9e6eb;
+    padding-bottom: 4px;
+}
+
+.exec-table-wrapper {
+    border: 1px solid #d9e6eb;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.exec-table th {
+    background-color: #f0f5f8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #214b63;
+    padding: 8px 12px;
+}
+
+.exec-table td {
+    padding: 10px 12px;
+}
+
+/* ================================================= */
+/* ESTILOS DO PREVIEW EXECUTIVO (MODO VISUALIZAÇÃO)  */
+/* ================================================= */
+
+.preview-paper {
+    background: #ffffff;
+    border: 1px solid #d9e6eb;
+    border-radius: 6px;
+    padding: 28px 34px;
+    box-shadow: 0 1px 4px rgba(33, 75, 99, 0.05);
+    max-width: 100%;
+}
+
+.preview-header {
+    border-bottom: 1px solid #d9e6eb;
+    padding-bottom: 12px;
+}
+
+.brand-logo-preview {
+    height: 46px;
+    width: auto;
+    max-width: 85px;
+    object-fit: contain;
+}
+
+.brand-pill {
+    font-size: 0.70rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #008c77;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+}
+
+.preview-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #214b63;
+    margin: 2px 0 6px 0;
+    line-height: 1.25;
+}
+
+.preview-meta {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #5a7382;
+}
+
+.preview-intro {
+    background: #f8fbfa;
+    border-left: 3px solid #008c77;
+    border-radius: 0 4px 4px 0;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: #162e3d;
+    white-space: pre-line;
+}
+
+.preview-box {
+    background: #ffffff;
+    border: 1px solid #d9e6eb;
+    border-radius: 6px;
+    padding: 12px 14px;
+    height: 100%;
+}
+
+.preview-box-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #214b63;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+
+.preview-box-content {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #475569;
+    white-space: pre-line;
+}
+
+.preview-signatures {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 18px;
+}
+
+.sig-line {
+    border-top: 1px solid #cbd5e1;
+    margin-bottom: 6px;
+    margin-top: 16px;
+}
+
+.sig-name {
+    font-size: 0.80rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.sig-role {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+/* Modal de Download com Link Direto */
+.download-prompt-modal {
+    z-index: 9999 !important;
+}
+
+.download-direct-link {
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    background-color: #214b63;
+    color: #ffffff !important;
+    box-shadow: 0 4px 6px -1px rgba(33, 75, 99, 0.25);
+    transition: background-color 0.2s ease;
+}
+
+.download-direct-link:hover {
+    background-color: #008c77;
+    color: #ffffff !important;
+}

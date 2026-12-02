@@ -1,0 +1,732 @@
+<template>
+    <!-- VISÃO COMPACTA INICIAL (CARD LIMPO NA ABA PRECIFICAÇÃO) -->
+    <lightning-card title="Calculadora de Desconto e Margem" icon-name="standard:pricebook" class="compact-card-container">
+        
+        <div slot="actions" class="slds-grid slds-grid_vertical-align-center">
+            <template if:true={isOffline}>
+                <lightning-badge label="Offline" class="badge-offline slds-var-m-right_x-small"></lightning-badge>
+            </template>
+            <template if:true={hasLocalDraft}>
+                <lightning-badge label="Rascunho Salvo" class="badge-draft slds-var-m-right_x-small"></lightning-badge>
+            </template>
+            <lightning-button 
+                label="Abrir Calculadora & Apresentação" 
+                variant="brand" 
+                icon-name="utility:expand_alt" 
+                onclick={openModal}
+                class="btn-open-calc">
+            </lightning-button>
+        </div>
+
+        <div class="slds-var-p-horizontal_medium slds-var-p-bottom_medium">
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Carregando..." size="small"></lightning-spinner>
+            </template>
+
+            <template if:true={hasQuotes}>
+                <div class="slds-grid slds-wrap slds-grid_vertical-align-center compact-summary-bar">
+                    <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                        <div class="slds-text-body_small slds-text-color_weak">Cotação em Foco:</div>
+                        <div class="slds-text-title_bold slds-truncate">{activeQuoteSummaryName}</div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_4-of-12 slds-var-p-left_small">
+                        <div class="slds-text-body_small slds-text-color_weak">Receita Total:</div>
+                        <div class="slds-text-title_bold">{formattedTotalRevenue}</div>
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2 slds-medium-size_4-of-12 slds-text-align_right">
+                        <div class="slds-text-body_small slds-text-color_weak">Margem Atual:</div>
+                        <div>
+                            <span class={marginColorClass} style="font-size: 1.1rem;">
+                                {activeSummary.marginPercent}%
+                            </span>
+                            <span class="slds-var-m-left_xx-small text-muted" style="font-size: 0.8rem;">
+                                (Desc: {activeSummary.discountPercent}%)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slds-var-m-top_small slds-text-body_small slds-text-color_weak slds-grid slds-grid_vertical-align-center">
+                    <lightning-icon icon-name="utility:info" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                    <span>Simule cenários e exporte a proposta executiva em <strong>PDF</strong> ou <strong>HTML</strong> para negociação.</span>
+                </div>
+            </template>
+
+            <template if:false={hasQuotes}>
+                <div class="slds-text-align_center slds-var-p-around_small slds-text-color_weak">
+                    Nenhuma cotação associada a esta oportunidade no momento.
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+
+    <!-- MODAL COMPLETO DA CALCULADORA COM ABAS (SIMULAÇÃO + APRESENTAÇÃO) -->
+    <template if:true={isModalOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large" aria-labelledby="modal-heading-01" aria-modal="true">
+            <div class="slds-modal__container modal-wide">
+                
+                <!-- HEADER DO MODAL -->
+                <header class="slds-modal__header slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+                    <div class="slds-grid slds-grid_vertical-align-center">
+                        <template if:true={brandLogoUrl}>
+                            <img src={brandLogoUrl} class="brand-logo-modal slds-var-m-right_small" alt="DNexusMV" />
+                        </template>
+                        <template if:false={brandLogoUrl}>
+                            <lightning-icon icon-name="standard:pricebook" size="small" class="slds-var-m-right_small"></lightning-icon>
+                        </template>
+                        <div>
+                            <h2 id="modal-heading-01" class="slds-modal__title slds-hyphenate slds-text-heading_medium">
+                                Calculadora de Desconto & Apresentação Comercial
+                            </h2>
+                            <p class="slds-text-body_small slds-text-color_weak">
+                                Org DNexusMV • Simulação por Cenários e Apresentação Executiva em PDF / HTML
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="slds-grid slds-grid_vertical-align-center">
+                        <template if:true={isOffline}>
+                            <lightning-badge label="Modo Offline" class="badge-offline slds-var-m-right_x-small"></lightning-badge>
+                        </template>
+                        <template if:false={isOffline}>
+                            <lightning-badge label="Conectado" class="badge-online slds-var-m-right_x-small"></lightning-badge>
+                        </template>
+
+                        <template if:true={hasLocalDraft}>
+                            <lightning-badge label="Rascunho Local Ativo" class="badge-draft slds-var-m-right_small"></lightning-badge>
+                        </template>
+
+                        <lightning-button-icon 
+                            icon-name="utility:close" 
+                            variant="border-filled" 
+                            alternative-text="Fechar" 
+                            onclick={closeModal}>
+                        </lightning-button-icon>
+                    </div>
+                </header>
+
+                <!-- CORPO DO MODAL -->
+                <div class="slds-modal__content slds-var-p-around_medium" id="modal-content-id-1">
+                    <template if:true={isLoading}>
+                        <lightning-spinner alternative-text="Carregando..." size="medium"></lightning-spinner>
+                    </template>
+
+                    <!-- BARRA DE SELEÇÃO DE COTAÇÃO -->
+                    <div class="slds-grid slds-wrap slds-gutters slds-var-m-bottom_small slds-grid_vertical-align-center">
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12">
+                            <lightning-combobox
+                                name="quoteSelect"
+                                label="Cotação Base Selecionada"
+                                value={selectedQuoteId}
+                                options={quoteOptions}
+                                onchange={handleQuoteChange}>
+                            </lightning-combobox>
+                        </div>
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-text-align_right">
+                            <span class="slds-text-body_small slds-text-color_weak slds-var-m-right_small">
+                                Cenário em Análise:
+                            </span>
+                            <span class="active-scenario-pill font-weight-bold">
+                                {activeScenarioTitle}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- ABAS: 1. SIMULAÇÃO DE CENÁRIOS / 2. APRESENTAÇÃO COMERCIAL -->
+                    <lightning-tabset active-tab-value={currentTab} onselect={handleTabSelect}>
+                        
+                        <!-- ABA 1: SIMULAÇÃO E MARGENS -->
+                        <lightning-tab label="1. Simulação & Cenários" value="simulation">
+                            
+                            <!-- SELEÇÃO DE CENÁRIOS -->
+                            <div class="slds-grid slds-wrap slds-grid_align-spread slds-var-m-bottom_medium slds-grid_vertical-align-center">
+                                <div class="slds-text-title_bold">
+                                    Simule descontos para cada linha de receita e compare os impactos:
+                                </div>
+                                <div class="scenario-buttons slds-grid slds-wrap">
+                                    <lightning-button-stateful
+                                        label-when-off="Cenário 1 (Atual)"
+                                        label-when-on="Cenário 1 (Atual)"
+                                        selected={isScenario1}
+                                        onclick={selectScenario1}
+                                        class="slds-var-m-right_xx-small">
+                                    </lightning-button-stateful>
+                                    <lightning-button-stateful
+                                        label-when-off="Cenário 2 (Simulado)"
+                                        label-when-on="Cenário 2 (Simulado)"
+                                        selected={isScenario2}
+                                        onclick={selectScenario2}
+                                        class="slds-var-m-right_xx-small">
+                                    </lightning-button-stateful>
+                                    <lightning-button-stateful
+                                        label-when-off="Cenário 3 (Agressivo)"
+                                        label-when-on="Cenário 3 (Agressivo)"
+                                        selected={isScenario3}
+                                        onclick={selectScenario3}
+                                        class="slds-var-m-right_xx-small">
+                                    </lightning-button-stateful>
+                                    <lightning-button
+                                        label="Comparar Todos"
+                                        icon-name="utility:matrix"
+                                        variant={compareButtonVariant}
+                                        onclick={toggleCompareMode}>
+                                    </lightning-button>
+                                </div>
+                            </div>
+
+                            <!-- CARDS DE KPIS -->
+                            <div class="slds-grid slds-wrap slds-gutters slds-var-m-bottom_medium">
+                                <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                    <div class="kpi-card">
+                                        <span class="kpi-label">Receita Total</span>
+                                        <span class="kpi-value">{formattedTotalRevenue}</span>
+                                        <span class="kpi-sub">Preço Venda Praticado</span>
+                                    </div>
+                                </div>
+                                <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                    <div class="kpi-card">
+                                        <span class="kpi-label">Custo Total</span>
+                                        <span class="kpi-value text-muted">{formattedTotalCost}</span>
+                                        <span class="kpi-sub">Custo Direto / Estimado</span>
+                                    </div>
+                                </div>
+                                <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                    <div class="kpi-card">
+                                        <span class="kpi-label">Margem Líquida</span>
+                                        <span class={marginColorClass}>{formattedTotalMargin} ({activeSummary.marginPercent}%)</span>
+                                        <span class="kpi-sub">{marginStatusLabel}</span>
+                                    </div>
+                                </div>
+                                <div class="slds-col slds-size_1-of-2 slds-medium-size_3-of-12">
+                                    <div class="kpi-card">
+                                        <span class="kpi-label">Desconto Médio</span>
+                                        <span class="kpi-value text-discount">{activeSummary.discountPercent}%</span>
+                                        <span class="kpi-sub">Impacto: {activeSummary.discountAmountFormatted}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COMPARATIVO LADO A LADO -->
+                            <template if:true={isComparing}>
+                                <div class="slds-box slds-theme_shade slds-var-m-bottom_medium comparison-box">
+                                    <h3 class="slds-text-heading_small slds-var-m-bottom_small slds-text-title_bold">
+                                        Comparativo Lado a Lado dos Cenários
+                                    </h3>
+                                    <div class="slds-grid slds-wrap slds-gutters">
+                                        <template for:each={scenarioComparisonList} for:item="sc">
+                                            <div key={sc.key} class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-var-m-bottom_small">
+                                                <div class={sc.cardClass}>
+                                                    <div class="slds-text-title_caps slds-text-color_inverse-weak slds-var-m-bottom_xx-small font-weight-bold">{sc.title}</div>
+                                                    <div class="compare-metric"><strong>Receita:</strong> {sc.revenueFormatted}</div>
+                                                    <div class="compare-metric"><strong>Margem:</strong> <span class={sc.marginTextClass}>{sc.marginFormatted} ({sc.marginPercent}%)</span></div>
+                                                    <div class="compare-metric"><strong>Desconto Médio:</strong> {sc.discountPercent}%</div>
+                                                    <lightning-button 
+                                                        label="Ativar Este Cenário" 
+                                                        size="small" 
+                                                        variant="neutral" 
+                                                        class="slds-var-m-top_small" 
+                                                        data-key={sc.key} 
+                                                        onclick={applySelectedScenario}>
+                                                    </lightning-button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- TABELA DE ITENS -->
+                            <div class="slds-box slds-theme_default slds-var-p-none table-container">
+                                <div class="table-header slds-grid slds-grid_vertical-align-center slds-var-p-around_small">
+                                    <div class="slds-col">
+                                        <span class="slds-text-title_bold">Linhas de Receita ({activeItemsCount} itens)</span>
+                                    </div>
+                                    <div class="slds-col slds-grow-none">
+                                        <lightning-combobox
+                                            name="typeFilter"
+                                            variant="label-hidden"
+                                            value={selectedTypeFilter}
+                                            options={typeFilterOptions}
+                                            onchange={handleTypeFilterChange}
+                                            class="filter-combo">
+                                        </lightning-combobox>
+                                    </div>
+                                </div>
+
+                                <div class="table-scroll">
+                                    <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_col-bordered">
+                                        <thead>
+                                            <tr class="slds-line-height_reset">
+                                                <th scope="col" style="width: 28%;">Produto / Linha</th>
+                                                <th scope="col" style="width: 15%;">Tipo de Receita</th>
+                                                <th scope="col" style="width: 7%;">Qtd</th>
+                                                <th scope="col" style="width: 12%;">Preço Tabela</th>
+                                                <th scope="col" style="width: 13%;">% Desconto</th>
+                                                <th scope="col" style="width: 13%;">Preço Praticado</th>
+                                                <th scope="col" style="width: 12%;">Margem (%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={filteredItems} for:item="item">
+                                                <tr key={item.id}>
+                                                    <td>
+                                                        <div class="slds-truncate font-weight-bold" title={item.productName}>
+                                                            {item.productName}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class={item.badgeClass}>{item.revenueType}</span>
+                                                    </td>
+                                                    <td>{item.quantity}</td>
+                                                    <td>{item.listPriceFormatted}</td>
+                                                    <td>
+                                                        <lightning-input 
+                                                            type="number" 
+                                                            variant="label-hidden"
+                                                            value={item.discountPercent} 
+                                                            min="0" 
+                                                            max="100" 
+                                                            step="0.5" 
+                                                            data-id={item.id} 
+                                                            onchange={handleItemDiscountChange}
+                                                            class="compact-input">
+                                                        </lightning-input>
+                                                    </td>
+                                                    <td>
+                                                        <lightning-input 
+                                                            type="number" 
+                                                            variant="label-hidden"
+                                                            value={item.unitPrice} 
+                                                            formatter="currency"
+                                                            step="0.01" 
+                                                            data-id={item.id} 
+                                                            onchange={handleItemPriceChange}
+                                                            class="compact-input">
+                                                        </lightning-input>
+                                                    </td>
+                                                    <td>
+                                                        <span class={item.marginBadgeClass}>
+                                                            {item.marginPercent}%
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </lightning-tab>
+
+                        <!-- ABA 2: APRESENTAÇÃO COMERCIAL COM SLIDES PPT & HTML -->
+                        <lightning-tab label="2. Apresentação Comercial" value="presentation">
+                            <div class="exec-presentation-wrapper">
+                                
+                                <!-- TOOLBAR DE AÇÕES DA APRESENTAÇÃO -->
+                                <div class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center exec-action-bar slds-var-m-bottom_small">
+                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                        <lightning-icon icon-name="standard:presentation" size="small" class="slds-var-m-right_x-small"></lightning-icon>
+                                        <div>
+                                            <span class="slds-text-title_bold">Resumo Comercial Executivo</span>
+                                            <span class="slds-text-body_small text-muted slds-var-m-left_x-small">
+                                                (Baseado no {activeScenarioTitle})
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="slds-grid slds-wrap slds-grid_vertical-align-center">
+                                        <!-- TOGGLE DE MODO: EDITAR VS VISUALIZAR PREVIEW -->
+                                        <lightning-button-group class="slds-var-m-right_small">
+                                            <lightning-button 
+                                                label="Editar Campos" 
+                                                icon-name="utility:edit" 
+                                                size="small"
+                                                variant={editModeVariant} 
+                                                onclick={handleSetEditMode}>
+                                            </lightning-button>
+                                            <lightning-button 
+                                                label="Visualizar Proposta" 
+                                                icon-name="utility:preview" 
+                                                size="small"
+                                                variant={previewModeVariant} 
+                                                onclick={handleSetPreviewMode}>
+                                            </lightning-button>
+                                        </lightning-button-group>
+
+                                        <lightning-button 
+                                            label="Atualizar Valores" 
+                                            icon-name="utility:refresh" 
+                                            size="small"
+                                            onclick={refreshPresentationFromCalculator} 
+                                            class="slds-var-m-right_xx-small"
+                                            title="Recarrega os totais e descontos do cenário ativo">
+                                        </lightning-button>
+                                        <lightning-button 
+                                            label="Copiar Resumo" 
+                                            icon-name="utility:copy" 
+                                            size="small"
+                                            onclick={copyProposalText} 
+                                            class="slds-var-m-right_xx-small"
+                                            title="Copia texto limpo para WhatsApp ou E-mail">
+                                        </lightning-button>
+                                        <lightning-button 
+                                            label="Exportar PDF" 
+                                            icon-name="utility:print" 
+                                            size="small"
+                                            variant="neutral" 
+                                            onclick={handleExportPdf}
+                                            class="slds-var-m-right_xx-small"
+                                            title="Abre visualização limpa pronta para salvar em PDF (Ctrl+P)">
+                                        </lightning-button>
+                                        <lightning-button 
+                                            label="Baixar Proposta (.html)" 
+                                            icon-name="utility:download" 
+                                            size="small"
+                                            variant="neutral" 
+                                            onclick={handleDownloadHtml}
+                                            title="Gera página web para visualização ou envio">
+                                        </lightning-button>
+                                    </div>
+                                </div>
+
+                                <!-- MODO 1: EDIÇÃO DOS CAMPOS DA PROPOSTA -->
+                                <template if:true={isPresentationEditMode}>
+                                    <div class="exec-sheet slds-box slds-theme_default">
+                                        <div class="slds-notify slds-notify_alert slds-alert_info slds-var-m-bottom_small" role="alert">
+                                            <lightning-icon icon-name="utility:info" size="x-small" class="slds-var-m-right_x-small"></lightning-icon>
+                                            <span>Você pode personalizar qualquer texto abaixo. Os valores financeiros refletem automaticamente o cenário da simulação. Alterne para <strong>Visualizar Proposta</strong> para conferir o visual final antes de exportar.</span>
+                                        </div>
+
+                                        <!-- BLOCO 1: DADOS GERAIS E CLIENTE -->
+                                        <div class="slds-grid slds-wrap slds-gutters slds-var-m-bottom_small slds-grid_vertical-align-end">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12">
+                                                <lightning-input 
+                                                    type="text" 
+                                                    label="Título da Proposta / Projeto" 
+                                                    value={presentationState.title} 
+                                                    data-field="title"
+                                                    onchange={handlePresentationFieldChange}
+                                                    class="compact-header-input">
+                                                </lightning-input>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <lightning-input 
+                                                    type="text" 
+                                                    label="Prazo de Validade" 
+                                                    value={presentationState.validity} 
+                                                    data-field="validity"
+                                                    onchange={handlePresentationFieldChange}
+                                                    class="compact-header-input">
+                                                </lightning-input>
+                                            </div>
+                                        </div>
+
+                                        <!-- INTRODUÇÃO EXECUTIVA CONCISA -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <lightning-textarea 
+                                                label="Mensagem Executiva ao Cliente" 
+                                                value={presentationState.executiveSummary} 
+                                                data-field="executiveSummary"
+                                                onchange={handlePresentationFieldChange}
+                                                rows="2"
+                                                class="compact-textarea">
+                                            </lightning-textarea>
+                                        </div>
+
+                                        <!-- BLOCO 2: DASHBOARD DE INVESTIMENTO (CARDS MODERNOS & CLAROS) -->
+                                        <div class="exec-kpi-grid slds-grid slds-wrap slds-gutters slds-var-m-bottom_medium">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-list">
+                                                    <div class="tile-label">Investimento Tabela</div>
+                                                    <div class="tile-number">{formattedTotalListPrice}</div>
+                                                    <div class="tile-caption">Valor bruto integral</div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-discount">
+                                                    <div class="tile-label">Desconto Comercial Especial</div>
+                                                    <div class="tile-number">{activeSummary.discountPercent}%</div>
+                                                    <div class="tile-caption">Economia de {activeSummary.discountAmountFormatted}</div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-total">
+                                                    <div class="tile-label">Investimento Proposto</div>
+                                                    <div class="tile-number">{formattedTotalRevenue}</div>
+                                                    <div class="tile-caption">Valor líquido acordado</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOCO 3: COMPOSIÇÃO POR LINHAS DE RECEITA -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:layers" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                <span class="slds-text-title_bold">Composição por Linhas de Receita</span>
+                                            </div>
+                                            <div class="exec-table-wrapper">
+                                                <table class="slds-table slds-table_cell-buffer slds-table_bordered exec-table">
+                                                    <thead>
+                                                        <tr class="slds-line-height_reset">
+                                                            <th>Linha de Receita</th>
+                                                            <th class="slds-text-align_center">Qtd Itens</th>
+                                                            <th class="slds-text-align_right">Valor Tabela</th>
+                                                            <th class="slds-text-align_right">Desconto Médio</th>
+                                                            <th class="slds-text-align_right">Investimento Proposto</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <template for:each={revenueGroupSummary} for:item="grp">
+                                                            <tr key={grp.type}>
+                                                                <td>
+                                                                    <span class={grp.badgeClass}>{grp.type}</span>
+                                                                </td>
+                                                                <td class="slds-text-align_center">{grp.itemsCount}</td>
+                                                                <td class="slds-text-align_right text-muted">{grp.listFormatted}</td>
+                                                                <td class="slds-text-align_right text-discount font-weight-bold">{grp.discountPercent}%</td>
+                                                                <td class="slds-text-align_right font-weight-bold text-success">{grp.revenueFormatted}</td>
+                                                            </tr>
+                                                        </template>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOCO 4: CONDIÇÕES COMERCIAIS & PRÓXIMOS PASSOS -->
+                                        <div class="slds-grid slds-wrap slds-gutters">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12">
+                                                <lightning-textarea 
+                                                    label="Condições de Pagamento & Faturamento" 
+                                                    value={presentationState.paymentTerms} 
+                                                    data-field="paymentTerms"
+                                                    onchange={handlePresentationFieldChange}
+                                                    rows="2"
+                                                    class="compact-textarea">
+                                                </lightning-textarea>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12">
+                                                <lightning-textarea 
+                                                    label="Observações & Próximos Passos" 
+                                                    value={presentationState.notes} 
+                                                    data-field="notes"
+                                                    onchange={handlePresentationFieldChange}
+                                                    rows="2"
+                                                    class="compact-textarea">
+                                                </lightning-textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- MODO 2: VISUALIZAÇÃO EXECUTIVA (PREVIEW DO DOCUMENTO REAL) -->
+                                <template if:true={isPresentationPreviewMode}>
+                                    <div class="preview-paper slds-box slds-theme_default">
+                                        <!-- CABEÇALHO DA PROPOSTA -->
+                                        <div class="preview-header slds-grid slds-grid_align-spread slds-grid_vertical-align-start slds-var-m-bottom_medium">
+                                            <div class="slds-grid slds-grid_vertical-align-center">
+                                                <template if:true={brandLogoUrl}>
+                                                    <img src={brandLogoUrl} class="brand-logo-preview slds-var-m-right_medium" alt="DNexusMV" />
+                                                </template>
+                                                <div>
+                                                    <div class="brand-pill">DNexusMV • SOLUÇÕES DE GESTÃO EM SAÚDE</div>
+                                                    <h2 class="preview-title">{presentationState.title}</h2>
+                                                    <div class="preview-meta text-muted">
+                                                        <span><strong>Cotação:</strong> {activeQuoteSummaryName}</span>
+                                                        <span class="slds-var-m-horizontal_small">•</span>
+                                                        <span><strong>Cenário:</strong> {activeScenarioTitle}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-text-align_right preview-meta text-muted">
+                                                <div><strong>Validade:</strong> {presentationState.validity}</div>
+                                                <div><strong>Emissão:</strong> {currentDateFormatted}</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- MENSAGEM EXECUTIVA -->
+                                        <div class="preview-intro slds-var-m-bottom_medium">
+                                            <p>{presentationState.executiveSummary}</p>
+                                        </div>
+
+                                        <!-- DASHBOARD DE INVESTIMENTO -->
+                                        <div class="exec-kpi-grid slds-grid slds-wrap slds-gutters slds-var-m-bottom_medium">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-list">
+                                                    <div class="tile-label">Investimento Tabela</div>
+                                                    <div class="tile-number">{formattedTotalListPrice}</div>
+                                                    <div class="tile-caption">Valor bruto integral</div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-discount">
+                                                    <div class="tile-label">Desconto Comercial Especial</div>
+                                                    <div class="tile-number">{activeSummary.discountPercent}%</div>
+                                                    <div class="tile-caption">Economia de {activeSummary.discountAmountFormatted}</div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                                <div class="exec-kpi-tile tile-total">
+                                                    <div class="tile-label">Investimento Proposto</div>
+                                                    <div class="tile-number">{formattedTotalRevenue}</div>
+                                                    <div class="tile-caption">Valor líquido acordado</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- COMPOSIÇÃO POR LINHAS DE RECEITA -->
+                                        <div class="slds-var-m-bottom_medium">
+                                            <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                <lightning-icon icon-name="utility:layers" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                <span class="slds-text-title_bold">Composição por Linhas de Receita</span>
+                                            </div>
+                                            <div class="exec-table-wrapper">
+                                                <table class="slds-table slds-table_cell-buffer slds-table_bordered exec-table">
+                                                    <thead>
+                                                        <tr class="slds-line-height_reset">
+                                                            <th>Linha de Receita</th>
+                                                            <th class="slds-text-align_center">Qtd Itens</th>
+                                                            <th class="slds-text-align_right">Valor Tabela</th>
+                                                            <th class="slds-text-align_right">Desconto Médio</th>
+                                                            <th class="slds-text-align_right">Investimento Proposto</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <template for:each={revenueGroupSummary} for:item="grp">
+                                                            <tr key={grp.type}>
+                                                                <td>
+                                                                    <span class={grp.badgeClass}>{grp.type}</span>
+                                                                </td>
+                                                                <td class="slds-text-align_center">{grp.itemsCount}</td>
+                                                                <td class="slds-text-align_right text-muted">{grp.listFormatted}</td>
+                                                                <td class="slds-text-align_right text-discount font-weight-bold">{grp.discountPercent}%</td>
+                                                                <td class="slds-text-align_right font-weight-bold text-success">{grp.revenueFormatted}</td>
+                                                            </tr>
+                                                        </template>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <!-- CONDIÇÕES E OBSERVAÇÕES -->
+                                        <div class="slds-grid slds-wrap slds-gutters slds-var-m-bottom_large">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12">
+                                                <div class="preview-box">
+                                                    <div class="preview-box-title">Condições de Pagamento &amp; Faturamento</div>
+                                                    <div class="preview-box-content">{presentationState.paymentTerms}</div>
+                                                </div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12">
+                                                <div class="preview-box">
+                                                    <div class="preview-box-title">Observações &amp; Próximos Passos</div>
+                                                    <div class="preview-box-content">{presentationState.notes}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- ASSINATURAS E APROVAÇÃO -->
+                                        <div class="preview-signatures slds-grid slds-wrap slds-gutters slds-var-m-top_medium">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-text-align_center">
+                                                <div class="sig-line"></div>
+                                                <div class="sig-name">De acordo do Cliente</div>
+                                                <div class="sig-role text-muted">Assinatura do Responsável &bull; Data: ____/____/________</div>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-text-align_center">
+                                                <div class="sig-line"></div>
+                                                <div class="sig-name">DNexusMV Soluções</div>
+                                                <div class="sig-role text-muted">Representante Comercial &bull; Data: {currentDateFormatted}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </lightning-tab>
+                    </lightning-tabset>
+
+                    <!-- ALERTA DE RASCUNHO LOCAL -->
+                    <template if:true={hasLocalDraft}>
+                        <div class="slds-notify slds-notify_alert slds-alert_warning slds-var-m-top_small" role="alert">
+                            <lightning-icon icon-name="utility:info" size="x-small" class="slds-var-m-right_x-small"></lightning-icon>
+                            <span>Existe rascunho com alterações de cenários e textos salvo localmente. Clique em <strong>Sincronizar Salesforce</strong> quando a cotação estiver desbloqueada para gravar.</span>
+                            <lightning-button label="Descartar Rascunho" size="small" variant="base" class="slds-var-m-left_small" onclick={handleDiscardDraft}></lightning-button>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- FOOTER DO MODAL PRINCIPAL -->
+                <footer class="slds-modal__footer slds-grid slds-grid_align-spread">
+                    <div>
+                        <lightning-button 
+                            label="Fechar" 
+                            variant="neutral" 
+                            onclick={closeModal}>
+                        </lightning-button>
+                    </div>
+
+                    <div class="slds-grid">
+                        <lightning-button 
+                            label="Salvar Rascunho Local" 
+                            icon-name="utility:save" 
+                            onclick={handleSaveLocalDraft} 
+                            class="slds-var-m-right_x-small"
+                            title="Salva alterações de preços e da apresentação no dispositivo">
+                        </lightning-button>
+                        <lightning-button 
+                            label="Sincronizar com Salesforce" 
+                            icon-name="utility:sync" 
+                            variant="brand" 
+                            disabled={isOffline} 
+                            onclick={handleSyncWithSalesforce} 
+                            title="Grava os preços e descontos simulados na cotação do Salesforce">
+                        </lightning-button>
+                    </div>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- MODAL DE EXPORTAÇÃO / DOWNLOAD COM LINK DIRETO (GARANTIA 100% FUNCIONAL) -->
+    <template if:true={downloadModal.isOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_small download-prompt-modal" aria-modal="true">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 class="slds-modal__title slds-hyphenate slds-text-heading_medium">
+                        {downloadModal.title}
+                    </h2>
+                </header>
+                <div class="slds-modal__content slds-var-p-around_large slds-text-align_center">
+                    <div class="slds-var-m-bottom_medium">
+                        <template if:true={downloadModal.isPdf}>
+                            <lightning-icon icon-name="doctype:pdf" size="large"></lightning-icon>
+                        </template>
+                        <template if:false={downloadModal.isPdf}>
+                            <lightning-icon icon-name="doctype:html" size="large"></lightning-icon>
+                        </template>
+                    </div>
+                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">
+                        {downloadModal.instruction}
+                    </p>
+                    <p class="slds-text-body_regular text-muted slds-var-m-bottom_large">
+                        Arquivo: <strong>{downloadModal.fileName}</strong>
+                    </p>
+                    <div class="slds-grid slds-grid_align-center slds-wrap">
+                        <template if:true={downloadModal.isPdf}>
+                            <a href={downloadModal.dataUrl} target="_blank" class="slds-button slds-button_brand download-direct-link slds-var-m-right_x-small" onclick={handleCloseDownloadModal}>
+                                <lightning-icon icon-name="utility:preview" size="x-small" variant="inverse" class="slds-var-m-right_x-small"></lightning-icon>
+                                Abrir Tela de Impressão / Salvar PDF
+                            </a>
+                        </template>
+                        <a href={downloadModal.dataUrl} download={downloadModal.fileName} class="slds-button slds-button_neutral download-direct-link" onclick={handleCloseDownloadModal}>
+                            <lightning-icon icon-name="utility:download" size="x-small" class="slds-var-m-right_x-small"></lightning-icon>
+                            Baixar Arquivo HTML
+                        </a>
+                    </div>
+                </div>
+                <footer class="slds-modal__footer slds-text-align_right">
+                    <lightning-button label="Concluir e Fechar" variant="neutral" onclick={handleCloseDownloadModal}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>
