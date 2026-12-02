@@ -360,12 +360,80 @@
                                                                             </span>
                                                                         </td>
 
-                                                                        <!-- NOME E BADGE -->
-                                                                        <td>
-                                                                            <div class="slds-truncate font-weight-bold" title={item.productName}>
-                                                                                {item.productName}
-                                                                            </div>
-                                                                            <span class={item.badgeClass}>{item.revenueType}</span>
+                                                                        <!-- NOME E BADGE (COM EDIÇÃO INLINE PARA APRESENTAÇÃO) -->
+                                                                        <td class="product-name-cell">
+                                                                            <!-- MODO EDIÇÃO DO NOME COMERCIAL -->
+                                                                            <template if:true={item.isEditingName}>
+                                                                                <div class="inline-name-edit-wrapper slds-var-m-bottom_xx-small">
+                                                                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                                                                        <lightning-input
+                                                                                            type="text"
+                                                                                            variant="label-hidden"
+                                                                                            value={item.tempNameValue}
+                                                                                            placeholder="Nome para apresentação"
+                                                                                            onchange={handleTempNameChange}
+                                                                                            class="inline-name-input slds-var-m-right_xx-small">
+                                                                                        </lightning-input>
+                                                                                        <lightning-button-icon
+                                                                                            icon-name="utility:check"
+                                                                                            size="x-small"
+                                                                                            variant="border-filled"
+                                                                                            title="Salvar nome comercial"
+                                                                                            data-id={item.id}
+                                                                                            onclick={handleSaveItemName}
+                                                                                            class="slds-var-m-right_xx-small btn-save-name">
+                                                                                        </lightning-button-icon>
+                                                                                        <lightning-button-icon
+                                                                                            icon-name="utility:close"
+                                                                                            size="x-small"
+                                                                                            variant="bare"
+                                                                                            title="Cancelar edição"
+                                                                                            onclick={handleCancelEditName}>
+                                                                                        </lightning-button-icon>
+                                                                                    </div>
+                                                                                    <div class="product-original-hint text-muted">
+                                                                                        Original: {item.originalProductName}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- MODO EXIBIÇÃO DO NOME -->
+                                                                            <template if:false={item.isEditingName}>
+                                                                                <div class="slds-grid slds-grid_vertical-align-center name-display-row">
+                                                                                    <span class="product-effective-name font-weight-bold slds-truncate" title={item.effectiveName}>
+                                                                                        {item.effectiveName}
+                                                                                    </span>
+                                                                                    <lightning-button-icon
+                                                                                        icon-name="utility:edit"
+                                                                                        size="xx-small"
+                                                                                        variant="bare"
+                                                                                        title="Editar nome para a apresentação comercial"
+                                                                                        data-id={item.id}
+                                                                                        onclick={handleStartEditName}
+                                                                                        class="btn-edit-inline-name slds-var-m-left_xx-small">
+                                                                                    </lightning-button-icon>
+                                                                                    <template if:true={item.hasCustomName}>
+                                                                                        <lightning-button-icon
+                                                                                            icon-name="utility:undo"
+                                                                                            size="xx-small"
+                                                                                            variant="bare"
+                                                                                            title="Restaurar nome original do produto"
+                                                                                            data-id={item.id}
+                                                                                            onclick={handleResetItemName}
+                                                                                            class="btn-reset-name slds-var-m-left_xx-small">
+                                                                                        </lightning-button-icon>
+                                                                                    </template>
+                                                                                </div>
+
+                                                                                <template if:true={item.hasCustomName}>
+                                                                                    <div class="product-original-reference" title={item.originalProductName}>
+                                                                                        <span class="custom-name-tag slds-var-m-right_xx-small">Apresentação</span>
+                                                                                        <span class="text-muted">Original: {item.originalProductName}</span>
+                                                                                    </div>
+                                                                                </template>
+
+                                                                                <span class={item.badgeClass}>{item.revenueType}</span>
+                                                                            </template>
                                                                         </td>
 
                                                                         <!-- SELETOR DE CATEGORIA ACESSÍVEL -->
@@ -684,7 +752,12 @@
                                                         <tbody>
                                                             <template for:each={grp.items} for:item="it">
                                                                 <tr key={it.id}>
-                                                                    <td class="font-weight-bold">{it.name}</td>
+                                                                    <td class="font-weight-bold">
+                                                                        <div>{it.effectiveName}</div>
+                                                                        <template if:true={it.hasCustomName}>
+                                                                            <div class="text-muted font-weight-normal font-size-x-small">Produto original: {it.originalProductName}</div>
+                                                                        </template>
+                                                                    </td>
                                                                     <td class="slds-text-align_center">
                                                                         <span class={it.chargeBadgeClass}>{it.chargeLabel}</span>
                                                                     </td>
@@ -880,7 +953,12 @@
                                                         <tbody>
                                                             <template for:each={grp.items} for:item="it">
                                                                 <tr key={it.id}>
-                                                                    <td class="font-weight-bold">{it.name}</td>
+                                                                    <td class="font-weight-bold">
+                                                                        <div>{it.effectiveName}</div>
+                                                                        <template if:true={it.hasCustomName}>
+                                                                            <div class="text-muted font-weight-normal font-size-x-small">Produto original: {it.originalProductName}</div>
+                                                                        </template>
+                                                                    </td>
                                                                     <td class="slds-text-align_center">
                                                                         <span class={it.chargeBadgeClass}>{it.chargeLabel}</span>
                                                                     </td>
@@ -1066,6 +1144,9 @@
                     <lightning-layout multiple-rows="true">
                         <lightning-layout-item size="12" class="slds-var-m-bottom_small">
                             <lightning-input label="Nome do Produto / Módulo" value={newProduct.name} data-field="name" onchange={handleNewProductFieldChange} required></lightning-input>
+                        </lightning-layout-item>
+                        <lightning-layout-item size="12" class="slds-var-m-bottom_small">
+                            <lightning-input label="Nome Comercial para Apresentação (Opcional)" value={newProduct.displayName} data-field="displayName" placeholder="Deixe em branco para usar o nome do produto" onchange={handleNewProductFieldChange}></lightning-input>
                         </lightning-layout-item>
                         <lightning-layout-item size="6" class="slds-var-p-right_small slds-var-m-bottom_small">
                             <lightning-combobox label="Categoria de Escopo" value={newProduct.category} options={categoryOptions} data-field="category" onchange={handleNewProductFieldChange} required></lightning-combobox>

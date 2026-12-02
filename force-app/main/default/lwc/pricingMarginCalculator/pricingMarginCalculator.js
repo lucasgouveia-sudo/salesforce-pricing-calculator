@@ -88,16 +88,22 @@ export default class PricingMarginCalculator extends LightningElement {
     @track draggedGroupId = null;
     @track activeDropTargetGroup = null;
 
+    // Edição inline de nome de apresentação
+    @track editingItemNameId = null;
+    @track tempEditingName = '';
+
     // Modal de Novo Produto
     @track isAddProductModalOpen = false;
     @track newProduct = {
         name: '',
+        displayName: '',
         category: 'BASE',
         revenueType: 'Licenciamento',
         chargeType: 'CAPEX',
         quantity: 1,
         listPrice: 1000,
-        discountPercent: 0
+        discountPercent: 0,
+        cost: 400
     };
 
     // Modo de visualização da Apresentação Comercial: 'edit' ou 'preview'
@@ -245,6 +251,17 @@ export default class PricingMarginCalculator extends LightningElement {
             const rt = (it.revenueType || '').toLowerCase();
             it.chargeType = (rt.includes('manuten') || rt.includes('mensal') || rt.includes('saas') || rt.includes('suporte')) ? 'OPEX' : 'CAPEX';
         }
+
+        // Nome de exibição customizado para apresentação comercial
+        const originalName = it.originalProductName || it.productName || it.name || 'Produto';
+        it.originalProductName = originalName;
+        it.displayName = (it.displayName !== undefined && it.displayName !== null) ? String(it.displayName) : '';
+        const trimmedCustom = (it.displayName || '').trim();
+        it.effectiveName = trimmedCustom ? trimmedCustom : originalName;
+        it.hasCustomName = Boolean(trimmedCustom && trimmedCustom !== originalName);
+        it.productName = it.effectiveName;
+        it.name = it.effectiveName;
+
         it.listPrice = it.listPrice !== undefined && it.listPrice !== null ? Number(it.listPrice) : (Number(it.unitPrice) || 0);
         it.unitPrice = it.unitPrice !== undefined && it.unitPrice !== null ? Number(it.unitPrice) : 0;
         it.quantity = it.quantity !== undefined && it.quantity !== null ? Number(it.quantity) : 1;
@@ -389,6 +406,7 @@ export default class PricingMarginCalculator extends LightningElement {
                 if (it.marginPercent < 25) marginBadgeClass = 'margin-pill margin-danger';
                 else if (it.marginPercent < 40) marginBadgeClass = 'margin-pill margin-warning';
 
+                const isEditing = this.editingItemNameId === it.id;
                 return {
                     ...it,
                     isOpex: isOp,
@@ -402,7 +420,12 @@ export default class PricingMarginCalculator extends LightningElement {
                     isItemDragging: this.draggedItemId === it.id,
                     rowClass: this.draggedItemId === it.id ? 'product-item-row is-dragging' : 'product-item-row',
                     categoryOptions: this.categoryOptions,
-                    chargeTypeOptions: this.chargeTypeOptions
+                    chargeTypeOptions: this.chargeTypeOptions,
+                    isEditingName: isEditing,
+                    tempNameValue: isEditing ? this.tempEditingName : (it.displayName || it.effectiveName),
+                    effectiveName: it.effectiveName,
+                    originalProductName: it.originalProductName,
+                    hasCustomName: it.hasCustomName
                 };
             });
 
@@ -459,6 +482,11 @@ export default class PricingMarginCalculator extends LightningElement {
 
                 return {
                     ...it,
+                    name: it.effectiveName,
+                    productName: it.effectiveName,
+                    effectiveName: it.effectiveName,
+                    originalProductName: it.originalProductName,
+                    hasCustomName: it.hasCustomName,
                     isOpex: isOp,
                     chargeBadgeClass: isOp ? 'badge-charge badge-opex' : 'badge-charge badge-capex',
                     chargeLabel: isOp ? 'OPEX' : 'CAPEX',
@@ -812,17 +840,89 @@ export default class PricingMarginCalculator extends LightningElement {
         }
     }
 
+    // ==========================================
+    // EDIÇÃO DE NOME COMERCIAL / DE APRESENTAÇÃO
+    // ==========================================
+
+    handleStartEditName(event) {
+        event.stopPropagation();
+        const id = event.target.dataset.id;
+        const currentList = this.scenarios[this.activeScenarioKey] || [];
+        const item = currentList.find(it => it.id === id);
+        this.editingItemNameId = id;
+        this.tempEditingName = item ? (item.displayName || item.effectiveName || item.productName || item.name || '') : '';
+    }
+
+    handleTempNameChange(event) {
+        this.tempEditingName = event.detail.value !== undefined ? event.detail.value : event.target.value;
+    }
+
+    handleSaveItemName(event) {
+        event.stopPropagation();
+        const id = event.target.dataset.id || this.editingItemNameId;
+        if (!id) return;
+
+        const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
+        const idx = currentList.findIndex(it => it.id === id);
+        if (idx !== -1) {
+            const item = { ...currentList[idx] };
+            const newName = (this.tempEditingName || '').trim();
+            item.displayName = newName;
+            currentList[idx] = this.normalizeItem(item);
+            this.scenarios = {
+                ...this.scenarios,
+                [this.activeScenarioKey]: currentList
+            };
+            this.saveDraftSilently();
+            this.showToast('Nome Atualizado', `Nome de apresentação salvo: "${item.effectiveName}".`, 'success');
+        }
+        this.editingItemNameId = null;
+        this.tempEditingName = '';
+    }
+
+    handleCancelEditName(event) {
+        if (event) event.stopPropagation();
+        this.editingItemNameId = null;
+        this.tempEditingName = '';
+    }
+
+    handleResetItemName(event) {
+        event.stopPropagation();
+        const id = event.target.dataset.id;
+        if (!id) return;
+
+        const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
+        const idx = currentList.findIndex(it => it.id === id);
+        if (idx !== -1) {
+            const item = { ...currentList[idx] };
+            item.displayName = '';
+            currentList[idx] = this.normalizeItem(item);
+            this.scenarios = {
+                ...this.scenarios,
+                [this.activeScenarioKey]: currentList
+            };
+            this.saveDraftSilently();
+            this.showToast('Nome Restaurado', `O produto voltou ao nome original "${item.originalProductName}".`, 'info');
+        }
+        if (this.editingItemNameId === id) {
+            this.editingItemNameId = null;
+            this.tempEditingName = '';
+        }
+    }
+
     // Modal de Novo Produto
     handleAddProductToGroup(event) {
         const targetGroup = event.currentTarget.dataset.groupId || event.target.dataset.groupId || 'BASE';
         this.newProduct = {
             name: '',
+            displayName: '',
             category: targetGroup,
             revenueType: targetGroup === 'BASE' ? 'Licenciamento' : (targetGroup === 'COMPLEMENTAR' ? 'Consultoria Implantação' : 'Licenciamento'),
             chargeType: 'CAPEX',
             quantity: 1,
             listPrice: 1000,
-            discountPercent: 0
+            discountPercent: 0,
+            cost: 400
         };
         this.isAddProductModalOpen = true;
     }
@@ -853,15 +953,21 @@ export default class PricingMarginCalculator extends LightningElement {
         const listPrice = Number(this.newProduct.listPrice) || 0;
         const disc = Number(this.newProduct.discountPercent) || 0;
         const unitPrice = Number((listPrice * (1 - disc / 100)).toFixed(2));
-        const cost = Number((listPrice * 0.40).toFixed(2));
+        const cost = this.newProduct.cost !== undefined ? Number(this.newProduct.cost) : Number((listPrice * 0.40).toFixed(2));
         const totalPrice = unitPrice * qty;
         const totalCost = cost * qty;
         const totalMargin = totalPrice - totalCost;
         const marginPercent = totalPrice > 0 ? Number(((totalMargin / totalPrice) * 100).toFixed(2)) : 0;
 
-        const newItem = {
+        const originalName = this.newProduct.name.trim();
+        const customName = (this.newProduct.displayName || '').trim();
+        const effectiveName = customName || originalName;
+
+        const newItem = this.normalizeItem({
             id: 'item_custom_' + Date.now(),
-            productName: this.newProduct.name.trim(),
+            productName: effectiveName,
+            originalProductName: originalName,
+            displayName: customName,
             revenueType: this.newProduct.revenueType,
             chargeType: this.newProduct.chargeType,
             category: this.newProduct.category,
@@ -874,7 +980,7 @@ export default class PricingMarginCalculator extends LightningElement {
             totalPrice: totalPrice,
             totalCost: totalCost,
             totalMargin: totalMargin
-        };
+        });
 
         const currentList = [...(this.scenarios[this.activeScenarioKey] || [])];
         currentList.push(newItem);
@@ -888,7 +994,7 @@ export default class PricingMarginCalculator extends LightningElement {
         this.saveDraftSilently();
 
         const groupNames = { BASE: 'Base do Projeto', COMPLEMENTAR: 'Complementar', OPCIONAL: 'Opcional' };
-        this.showToast('Produto Adicionado', `"${newItem.productName}" foi adicionado com sucesso em ${groupNames[newItem.category] || newItem.category}.`, 'success');
+        this.showToast('Produto Adicionado', `"${newItem.effectiveName}" foi adicionado com sucesso em ${groupNames[newItem.category] || newItem.category}.`, 'success');
     }
 
     handleDeleteItem(event) {
@@ -1247,9 +1353,10 @@ ${this.presentationState.notes}
         const categorySectionsHtml = (this.presentationGroups || []).map(grp => {
             const itemRows = grp.items && grp.items.length > 0 ? grp.items.map(it => `
                 <tr>
-                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; color: #162e3d; font-weight: 500;">
-                        ${it.name}
-                        <span style="display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: 6px; font-weight: 700; ${it.isOpex ? 'background: #e6f4f2; color: #008c77;' : 'background: #eef2f5; color: #214b63;'}">${it.chargeLabel}</span>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; color: #162e3d; font-weight: 600;">
+                        ${it.effectiveName || it.name}
+                        ${it.hasCustomName ? `<span style="display: block; font-size: 10px; color: #718894; font-weight: normal; margin-top: 1px;">Produto original: ${it.originalProductName}</span>` : ''}
+                        <span style="display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-top: 2px; font-weight: 700; ${it.isOpex ? 'background: #e6f4f2; color: #008c77;' : 'background: #eef2f5; color: #214b63;'}">${it.chargeLabel}</span>
                     </td>
                     <td style="padding: 8px 10px; border-bottom: 1px solid #edf4f5; text-align: center; color: #5a7382; font-size: 11px;">
                         ${it.quantity || 1}
