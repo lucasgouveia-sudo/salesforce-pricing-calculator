@@ -50,7 +50,7 @@ const DEFAULT_MATERIALS_CONFIG = {
         active: true,
         tag: 'Institucional MV'
     },
-    // 2. Materiais por Vertical
+    // 2. Materiais por Vertical (Prioridade para Hospitalar e ERP Hospitalar)
     verticalMaterials: [
         {
             id: 'hospitalar',
@@ -66,41 +66,15 @@ const DEFAULT_MATERIALS_CONFIG = {
             isCustomized: false
         },
         {
-            id: 'operadoras',
-            name: 'Operadoras de Planos de Saúde',
-            verticalKey: 'operadoras',
-            title: 'Ecossistema MV para Operadoras & Saúde Suplementar',
-            subtitle: 'Gestão de beneficiários, autorizações TISS/TUSS, auditoria médica, regulação e controle de sinistralidade.',
+            id: 'erp_corporativo',
+            name: 'ERP Hospitalar & Backoffice',
+            verticalKey: 'erp_corporativo',
+            title: 'ERP Hospitalar: Suprimentos, Custos & Faturamento',
+            subtitle: 'Custeio por paciente, gestão de farmácia hospitalar, rastreabilidade de OPME e conciliação de glosas.',
             type: 'link',
-            url: 'https://mv.com.br/pt-br/solucoes/operadoras',
-            embedOrContent: 'Redução de sinistralidade, automação de autorizações e conformidade regulatória plena com as exigências da ANS.',
-            badgeClass: 'badge-vertical badge-operadoras',
-            active: true,
-            isCustomized: false
-        },
-        {
-            id: 'diagnosticos',
-            name: 'Centros Diagnósticos, Clínicas & SADT',
-            verticalKey: 'diagnosticos',
-            title: 'Plataforma MV Clínicas & Centros Diagnósticos',
-            subtitle: 'Agendamento inteligente multicanal, laudos online, integração PACS/RIS e totem digital.',
-            type: 'link',
-            url: 'https://mv.com.br/pt-br/solucoes/centros-diagnosticos',
-            embedOrContent: 'Experiência fluida para pacientes de exames por imagem e análises laboratoriais com entrega veloz de laudos.',
-            badgeClass: 'badge-vertical badge-diagnosticos',
-            active: true,
-            isCustomized: false
-        },
-        {
-            id: 'saude_publica',
-            name: 'Saúde Pública & Gestão Municipal',
-            verticalKey: 'saude_publica',
-            title: 'Solução Integrada de Saúde Pública MV',
-            subtitle: 'Integração de UBS, ESF, UPAs, regulação de leitos, prontuário e-SUS e vigilância em saúde.',
-            type: 'link',
-            url: 'https://mv.com.br/pt-br/solucoes/saude-publica',
-            embedOrContent: 'Conexão em tempo real de todos os pontos de atendimento da rede pública municipal e estadual.',
-            badgeClass: 'badge-vertical badge-publica',
+            url: 'https://mv.com.br/pt-br/solucoes/erp-saude',
+            embedOrContent: 'Visão financeira precisa em tempo real, automação de compras com suprimentos estratégicos e governança hospitalar sólida.',
+            badgeClass: 'badge-vertical badge-erp',
             active: true,
             isCustomized: false
         },
@@ -114,20 +88,46 @@ const DEFAULT_MATERIALS_CONFIG = {
             url: 'https://mv.com.br/pt-br/solucoes/telemedicina',
             embedOrContent: 'Extensão do cuidado para além das paredes hospitalares com triagem digital e acompanhamento contínuo de pacientes.',
             badgeClass: 'badge-vertical badge-telemedicina',
-            active: true,
+            active: false,
             isCustomized: false
         },
         {
-            id: 'erp_corporativo',
-            name: 'Backoffice & ERP Corporativo',
-            verticalKey: 'erp_corporativo',
-            title: 'ERP Hospitalar: Suprimentos, Custos & Faturamento',
-            subtitle: 'Custeio por paciente, gestão de farmácia hospitalar, rastreabilidade de OPME e conciliação de glosas.',
+            id: 'diagnosticos',
+            name: 'Centros Diagnósticos, Clínicas & SADT',
+            verticalKey: 'diagnosticos',
+            title: 'Plataforma MV Clínicas & Centros Diagnósticos',
+            subtitle: 'Agendamento inteligente multicanal, laudos online, integração PACS/RIS e totem digital.',
             type: 'link',
-            url: 'https://mv.com.br/pt-br/solucoes/erp-saude',
-            embedOrContent: 'Visão financeira precisa em tempo real, automação de compras com suprimentos estratégicos e governança sólida.',
-            badgeClass: 'badge-vertical badge-erp',
-            active: true,
+            url: 'https://mv.com.br/pt-br/solucoes/centros-diagnosticos',
+            embedOrContent: 'Experiência fluida para pacientes de exames por imagem e análises laboratoriais com entrega veloz de laudos.',
+            badgeClass: 'badge-vertical badge-diagnosticos',
+            active: false,
+            isCustomized: false
+        },
+        {
+            id: 'operadoras',
+            name: 'Operadoras de Planos de Saúde',
+            verticalKey: 'operadoras',
+            title: 'Ecossistema MV para Operadoras & Saúde Suplementar',
+            subtitle: 'Gestão de beneficiários, autorizações TISS/TUSS, auditoria médica, regulação e controle de sinistralidade.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/operadoras',
+            embedOrContent: 'Redução de sinistralidade, automação de autorizações e conformidade regulatória plena com as exigências da ANS.',
+            badgeClass: 'badge-vertical badge-operadoras',
+            active: false,
+            isCustomized: false
+        },
+        {
+            id: 'saude_publica',
+            name: 'Saúde Pública & Gestão Municipal',
+            verticalKey: 'saude_publica',
+            title: 'Solução Integrada de Saúde Pública MV',
+            subtitle: 'Integração de UBS, ESF, UPAs, regulação de leitos, prontuário e-SUS e vigilância em saúde.',
+            type: 'link',
+            url: 'https://mv.com.br/pt-br/solucoes/saude-publica',
+            embedOrContent: 'Conexão em tempo real de todos os pontos de atendimento da rede pública municipal e estadual.',
+            badgeClass: 'badge-vertical badge-publica',
+            active: false,
             isCustomized: false
         }
     ]
@@ -250,11 +250,23 @@ export default class PricingMarginCalculator extends LightningElement {
 
     loadMaterialsConfig() {
         try {
+            const priorityKeys = ['hospitalar', 'erp_corporativo', 'telemedicina', 'diagnosticos', 'operadoras', 'saude_publica'];
             const savedGlobal = localStorage.getItem('mv_materials_config_global');
             if (savedGlobal) {
                 const parsed = JSON.parse(savedGlobal);
-                if (parsed.defaultMvMaterial && parsed.verticalMaterials) {
-                    this.materialsConfig = parsed;
+                if (parsed.defaultMvMaterial && Array.isArray(parsed.verticalMaterials)) {
+                    // Ordena respeitando a ordem prioritária de soluções complementares (Hospitalar -> ERP -> etc)
+                    const sortedVerticals = [...parsed.verticalMaterials].sort((a, b) => {
+                        const indexA = priorityKeys.indexOf(a.id);
+                        const indexB = priorityKeys.indexOf(b.id);
+                        const posA = indexA === -1 ? 99 : indexA;
+                        const posB = indexB === -1 ? 99 : indexB;
+                        return posA - posB;
+                    });
+                    this.materialsConfig = {
+                        ...parsed,
+                        verticalMaterials: sortedVerticals
+                    };
                 }
             }
         } catch (e) {
@@ -487,6 +499,29 @@ export default class PricingMarginCalculator extends LightningElement {
 
         const updatedList = (this.materialsConfig.verticalMaterials || []).map(v => {
             if (v.id === vId) {
+                return { ...v, active: !v.active };
+            }
+            return v;
+        });
+
+        this.materialsConfig = {
+            ...this.materialsConfig,
+            verticalMaterials: updatedList
+        };
+        this.saveMaterialsConfigSilently();
+    }
+
+    handleToggleSectionById(event) {
+        const sectionId = event.currentTarget?.dataset?.id || event.target?.dataset?.id;
+        if (!sectionId) return;
+
+        if (sectionId === 'mv_default_institutional' || sectionId === 'defaultMvMaterial') {
+            this.handleToggleDefaultMvActive();
+            return;
+        }
+
+        const updatedList = (this.materialsConfig.verticalMaterials || []).map(v => {
+            if (v.id === sectionId) {
                 return { ...v, active: !v.active };
             }
             return v;
@@ -935,35 +970,85 @@ export default class PricingMarginCalculator extends LightningElement {
         });
     }
 
-    get activeMaterialsForPresentation() {
-        const result = [];
+    get presentationSectionsControlList() {
+        const sections = [];
         const def = this.materialsConfig?.defaultMvMaterial;
-        if (def && def.active) {
-            result.push({
+        const isDefActive = def?.active !== false;
+
+        sections.push({
+            id: def?.id || 'mv_default_institutional',
+            name: 'Apresentação Institucional MV',
+            shortLabel: 'Institucional MV',
+            title: def?.title || 'Apresentação Institucional MV',
+            active: isDefActive,
+            chipClass: `section-toggle-chip ${isDefActive ? 'is-chip-active' : 'is-chip-inactive'}`,
+            buttonVariant: isDefActive ? 'brand' : 'neutral',
+            buttonLabel: isDefActive ? 'Incluído (Ativo)' : 'Oculto (Inativo)',
+            buttonIcon: isDefActive ? 'utility:check' : 'utility:add',
+            isMvStandard: true
+        });
+
+        const verticals = this.materialsConfig?.verticalMaterials || DEFAULT_MATERIALS_CONFIG.verticalMaterials;
+        verticals.forEach(v => {
+            const isActive = v.active === true;
+            sections.push({
+                id: v.id,
+                name: v.name,
+                shortLabel: v.name,
+                title: v.title,
+                active: isActive,
+                chipClass: `section-toggle-chip ${isActive ? 'is-chip-active' : 'is-chip-inactive'}`,
+                buttonVariant: isActive ? 'brand' : 'neutral',
+                buttonLabel: isActive ? 'Incluído (Ativo)' : 'Oculto (Inativo)',
+                buttonIcon: isActive ? 'utility:check' : 'utility:add',
+                isMvStandard: false
+            });
+        });
+
+        return sections;
+    }
+
+    get activeMaterialsForPresentation() {
+        const rawList = [];
+        const def = this.materialsConfig?.defaultMvMaterial;
+        if (def && def.active !== false) {
+            rawList.push({
                 ...def,
                 isMvStandard: true,
-                displayOrder: 1,
                 badgeClass: 'badge-mv-standard',
-                badgeText: 'Padrão MV Obrigatório (Abertura)',
+                badgeText: 'Institucional MV',
                 hasFile: Boolean(def.fileName),
-                hasUrl: Boolean(def.url)
+                hasUrl: Boolean(def.url),
+                hasContent: Boolean(def.embedOrContent)
             });
         }
 
         const verticals = this.materialsConfig?.verticalMaterials || [];
-        verticals.filter(v => v.active).forEach((v, idx) => {
-            result.push({
+        verticals.filter(v => v.active).forEach(v => {
+            rawList.push({
                 ...v,
                 isMvStandard: false,
-                displayOrder: idx + 2,
                 badgeClass: v.badgeClass || 'badge-vertical',
                 badgeText: v.name,
                 hasFile: Boolean(v.fileName),
-                hasUrl: Boolean(v.url)
+                hasUrl: Boolean(v.url),
+                hasContent: Boolean(v.embedOrContent)
             });
         });
 
-        return result;
+        const total = rawList.length;
+        return rawList.map((item, idx) => {
+            const displayOrder = idx + 1;
+            return {
+                ...item,
+                displayOrder,
+                displayOrderText: `Anexo #${displayOrder}`,
+                partText: `Parte ${displayOrder} de ${total}`,
+                isFirst: idx === 0,
+                isLast: idx === total - 1,
+                hasReference: Boolean(item.fileName || item.url)
+            };
+        });
     }
 
     get hasActiveMaterials() {
@@ -2015,35 +2100,44 @@ ${this.presentationState.notes}
         const summary = this.activeSummary || {};
 
         const activeMats = this.activeMaterialsForPresentation || [];
-        const materialsCardsHtml = activeMats.map(m => {
+        const materialsFlowHtml = activeMats.map(m => {
             const isMv = m.isMvStandard;
             const borderCol = isMv ? '#008c77' : '#214b63';
             const bgCol = isMv ? '#f4faf9' : '#f8fafc';
             const badgeBg = isMv ? '#008c77' : '#214b63';
-            const fileHtml = m.fileName ? `<div style="display: inline-block; margin-top: 6px; margin-right: 8px; font-size: 11px; background: #e0f2f1; color: #004d40; padding: 3px 8px; border-radius: 4px; font-weight: 600;">&#128206; Arquivo Anexo: <strong>${m.fileName}</strong> ${m.fileSize ? `(${m.fileSize})` : ''}</div>` : '';
-            const linkHtml = m.url ? `<a href="${m.url}" target="_blank" style="display: inline-block; margin-top: 6px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600;">&#128279; Acessar Apresentação / Material &rarr;</a>` : '';
+            const fileHtml = m.fileName ? `<div style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: #e0f2f1; color: #004d40; padding: 4px 10px; border-radius: 4px; font-weight: 600;">&#128206; Anexo: <strong>${m.fileName}</strong> ${m.fileSize ? `(${m.fileSize})` : ''}</div>` : '';
+            const linkHtml = m.url ? `<a href="${m.url}" target="_blank" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600; padding: 4px 10px; background: #ffffff; border: 1px solid #d8e6e4; border-radius: 4px;">&#128279; Material Online &rarr;</a>` : '';
             const desc = m.embedOrContent || m.subtitle || '';
 
             return `
-                <div style="border: 1px solid #d8e6e4; border-left: 4px solid ${borderCol}; border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; background: ${bgCol};">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <span style="background: ${badgeBg}; color: #ffffff; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px;">${m.badgeText}</span>
-                        <span style="font-size: 10px; color: #718894; font-weight: 600;">Anexo #${m.displayOrder}</span>
+                <div style="border: 1px solid #d8e6e4; border-left: 5px solid ${borderCol}; border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; background: ${bgCol}; page-break-inside: avoid;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="background: ${badgeBg}; color: #ffffff; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">${m.badgeText}</span>
+                        <span style="font-size: 11px; color: #718894; font-weight: 700; background: #ffffff; padding: 2px 8px; border-radius: 4px; border: 1px solid #e2eceb;">${m.displayOrderText}</span>
                     </div>
-                    <div style="font-size: 13px; font-weight: 700; color: #162e3d; margin-bottom: 3px;">${m.title}</div>
-                    ${desc ? `<div style="font-size: 11.5px; color: #435b66; line-height: 1.45;">${desc}</div>` : ''}
-                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
-                        ${fileHtml}
-                        ${linkHtml}
-                    </div>
+                    <div style="font-size: 16px; font-weight: 800; color: #162e3d; margin-bottom: 6px; letter-spacing: -0.2px;">${m.title}</div>
+                    ${m.subtitle ? `<div style="font-size: 12px; color: #5a7382; font-style: italic; margin-bottom: 8px;">${m.subtitle}</div>` : ''}
+                    ${desc ? `<div style="font-size: 12.5px; color: #2a414e; line-height: 1.55; margin-bottom: 10px; text-align: justify;">${desc}</div>` : ''}
+                    ${(fileHtml || linkHtml) ? `
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px dashed #d1e2e0;">
+                            ${fileHtml}
+                            ${linkHtml}
+                        </div>
+                    ` : ''}
                 </div>
             `;
         }).join('');
 
         const materialsSectionHtml = activeMats.length > 0 ? `
-            <div class="section-heading">Materiais &amp; Anexos Comerciais (Institucional MV &amp; Verticais)</div>
-            <div style="margin-bottom: 18px;">
-                ${materialsCardsHtml}
+            <div style="margin-bottom: 24px;">
+                <div style="font-size: 11px; font-weight: 700; color: #008c77; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;">Apresentação da Solução &amp; Narrativa Técnica</div>
+                <div style="font-size: 16px; font-weight: 800; color: #214b63; margin-bottom: 14px; border-bottom: 2px solid #008c77; padding-bottom: 6px;">Soluções Integradas MV Propostas para o Projeto</div>
+                ${materialsFlowHtml}
+            </div>
+            <div style="margin-top: 24px; margin-bottom: 16px; border-top: 2px solid #214b63; padding-top: 12px;">
+                <div style="font-size: 11px; font-weight: 700; color: #214b63; text-transform: uppercase; letter-spacing: 0.8px;">Encerramento da Proposta</div>
+                <div style="font-size: 18px; font-weight: 800; color: #162e3d; margin-bottom: 4px;">Resumo Comercial Executivo &amp; Condições de Investimento</div>
+                <div style="font-size: 11.5px; color: #5a7382; margin-bottom: 12px;">Valores consolidados de CAPEX, OPEX e distribuição por categoria de escopo.</div>
             </div>
         ` : '';
 

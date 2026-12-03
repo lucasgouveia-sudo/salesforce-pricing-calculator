@@ -604,6 +604,38 @@
                         <lightning-tab label="2. Apresentação Comercial" value="presentation">
                             <div class="exec-presentation-wrapper">
                                 
+                                <!-- PAINEL DE CONTROLE DE SEÇÕES (TOGGLE INDIVIDUAL PARA CADA BLOCO DA APRESENTAÇÃO) -->
+                                <div class="sections-control-panel slds-box slds-var-p-around_small slds-var-m-bottom_small no-print">
+                                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                            <lightning-icon icon-name="utility:flow_sheet" size="x-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                            <span class="slds-text-title_bold">Blocos e Anexos da Apresentação Contínua</span>
+                                            <span class="slds-badge slds-badge_lightest slds-var-m-left_x-small">{activeMaterialsCount} ativos</span>
+                                        </div>
+                                        <lightning-button label="Gerenciar Materiais" icon-name="utility:settings" size="x-small" variant="base" onclick={handleOpenMaterialsModal}></lightning-button>
+                                    </div>
+                                    <div class="slds-text-body_small text-muted slds-var-m-bottom_xx-small">
+                                        Clique no botão de qualquer bloco para ativar ou ocultar da narrativa. Os blocos ativos entram em sequência contínua (Institucional MV &rarr; Verticais &rarr; Resumo Executivo).
+                                    </div>
+                                    <div class="sections-toggle-grid slds-grid slds-wrap slds-gutters_xx-small">
+                                        <template for:each={presentationSectionsControlList} for:item="sec">
+                                            <div key={sec.id} class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12 slds-var-m-bottom_xx-small">
+                                                <div class={sec.chipClass}>
+                                                    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                                                        <div class="section-chip-info slds-truncate slds-var-m-right_x-small">
+                                                            <span class="section-chip-name">{sec.shortLabel}</span>
+                                                        </div>
+                                                        <button class="section-toggle-btn" data-id={sec.id} onclick={handleToggleSectionById} title="Ativar ou desativar na proposta">
+                                                            <lightning-icon icon-name={sec.buttonIcon} size="xx-small" class="slds-var-m-right_xxx-small"></lightning-icon>
+                                                            <span>{sec.buttonLabel}</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
                                 <!-- TOOLBAR DE AÇÕES DA APRESENTAÇÃO -->
                                 <div class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center exec-action-bar slds-var-m-bottom_small">
                                     <div class="slds-grid slds-grid_vertical-align-center">
@@ -956,47 +988,90 @@
                                             <p>{presentationState.executiveSummary}</p>
                                         </div>
 
-                                        <!-- MATERIAIS & ANEXOS COMERCIAIS NA PROPOSTA (PREVIEW MODE) -->
+                                        <!-- NARRATIVA CONTÍNUA E COMPLEMENTAR DA APRESENTAÇÃO (FLUXO ÚNICO) -->
                                         <template if:true={hasActiveMaterials}>
-                                            <div class="slds-var-m-bottom_medium">
-                                                <div class="exec-section-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
-                                                    <lightning-icon icon-name="utility:attach" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
-                                                    <span class="slds-text-title_bold">Materiais &amp; Anexos Comerciais da Proposta</span>
+                                            <div class="presentation-continuous-flow slds-var-m-bottom_large">
+                                                <div class="continuous-flow-intro slds-grid slds-grid_vertical-align-center slds-var-m-bottom_small">
+                                                    <lightning-icon icon-name="standard:flow" size="x-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                    <div>
+                                                        <span class="slds-text-title_bold text-brand">Soluções Integradas Propostas • Narrativa Técnica</span>
+                                                        <span class="slds-text-body_small text-muted slds-var-m-left_x-small">Apresentação sequencial e complementar</span>
+                                                    </div>
                                                 </div>
-                                                <div class="slds-grid slds-wrap slds-gutters_x-small">
-                                                    <template for:each={activeMaterialsForPresentation} for:item="mat">
-                                                        <div key={mat.id} class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_x-small">
-                                                            <div class="presentation-material-tile slds-box slds-var-p-around_small">
-                                                                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
-                                                                    <span class={mat.badgeClass}>{mat.badgeText}</span>
-                                                                    <span class="text-muted slds-text-body_small">Anexo #{mat.displayOrder}</span>
-                                                                </div>
-                                                                <div class="slds-text-title_bold slds-var-m-bottom_xx-small">{mat.title}</div>
-                                                                <div class="text-muted slds-text-body_small slds-var-m-bottom_xx-small">{mat.subtitle}</div>
-                                                                <template if:true={mat.embedOrContent}>
-                                                                    <div class="material-content-preview slds-text-body_small slds-var-m-bottom_xx-small">{mat.embedOrContent}</div>
-                                                                </template>
-                                                                <template if:true={mat.hasFile}>
-                                                                    <div class="slds-box slds-box_xx-small slds-theme_shade slds-var-m-top_xx-small slds-grid slds-grid_vertical-align-center">
-                                                                        <lightning-icon icon-name="doctype:attachment" size="x-small" class="slds-var-m-right_x-small"></lightning-icon>
-                                                                        <span class="slds-text-body_small font-weight-bold slds-truncate">Arquivo Vinculado: {mat.fileName}</span>
-                                                                        <template if:true={mat.fileSize}>
-                                                                            <span class="slds-text-body_small text-muted slds-var-m-left_xx-small">({mat.fileSize})</span>
-                                                                        </template>
-                                                                    </div>
-                                                                </template>
-                                                                <template if:true={mat.url}>
-                                                                    <a href={mat.url} target="_blank" class="slds-button slds-button_brand slds-button_stretch slds-var-m-top_xx-small material-btn-link">
-                                                                        <lightning-icon icon-name="utility:preview" size="xx-small" variant="inverse" class="slds-var-m-right_xx-small"></lightning-icon>
-                                                                        Acessar Material / Apresentação
-                                                                    </a>
-                                                                </template>
-                                                            </div>
+
+                                                <template for:each={activeMaterialsForPresentation} for:item="mat">
+                                                    <div key={mat.id} class="presentation-narrative-block slds-var-m-bottom_medium">
+                                                        <!-- BARRA DE CONTROLE NA TELA (NÃO SAI NA IMPRESSÃO/PDF) -->
+                                                        <div class="narrative-screen-toolbar no-print slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-p-around_xx-small">
+                                                            <span class="narrative-part-indicator">{mat.partText} • {mat.displayOrderText}</span>
+                                                            <button class="slds-button slds-button_text-destructive narrative-toggle-btn" data-id={mat.id} onclick={handleToggleSectionById} title="Ocultar este bloco da proposta">
+                                                                <lightning-icon icon-name="utility:hide" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                                Ocultar este Bloco
+                                                            </button>
                                                         </div>
-                                                    </template>
-                                                </div>
+
+                                                        <!-- FOLHA EDITORIAL CONTÍNUA DO BLOCO -->
+                                                        <div class="narrative-editorial-sheet slds-box slds-var-p-around_medium">
+                                                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_x-small">
+                                                                <span class={mat.badgeClass}>{mat.badgeText}</span>
+                                                                <span class="narrative-chapter-tag">{mat.displayOrderText}</span>
+                                                            </div>
+
+                                                            <h3 class="narrative-section-title slds-var-m-bottom_xx-small">{mat.title}</h3>
+                                                            <p class="narrative-subtitle-text slds-var-m-bottom_small">{mat.subtitle}</p>
+
+                                                            <template if:true={mat.embedOrContent}>
+                                                                <div class="narrative-body-paragraph slds-var-m-bottom_small">
+                                                                    {mat.embedOrContent}
+                                                                </div>
+                                                            </template>
+
+                                                            <!-- REFERÊNCIAS DISCRETAS (SEM BOTÕES GIGANTES QUE QUEBRAM A LEITURA) -->
+                                                            <template if:true={mat.hasReference}>
+                                                                <div class="narrative-reference-bar slds-grid slds-grid_vertical-align-center slds-wrap slds-var-p-around_xx-small slds-var-m-top_small">
+                                                                    <template if:true={mat.hasFile}>
+                                                                        <div class="narrative-attachment-item slds-grid slds-grid_vertical-align-center slds-var-m-right_medium">
+                                                                            <lightning-icon icon-name="doctype:attachment" size="x-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                                            <span class="narrative-file-name">Documento Vinculado: <strong>{mat.fileName}</strong> <template if:true={mat.fileSize}>({mat.fileSize})</template></span>
+                                                                        </div>
+                                                                    </template>
+                                                                    <template if:true={mat.hasUrl}>
+                                                                        <a href={mat.url} target="_blank" class="narrative-link-pill slds-grid slds-grid_vertical-align-center">
+                                                                            <lightning-icon icon-name="utility:link" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
+                                                                            <span>Material de Apoio Online &rarr;</span>
+                                                                        </a>
+                                                                    </template>
+                                                                </div>
+                                                            </template>
+                                                        </div>
+
+                                                        <!-- CONECTOR DE FLUXO ENTRE APRESENTAÇÕES (SE NÃO FOR O ÚLTIMO) -->
+                                                        <template if:false={mat.isLast}>
+                                                            <div class="narrative-flow-divider slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-var-m-vertical_x-small">
+                                                                <span class="narrative-connector-line"></span>
+                                                                <span class="narrative-connector-badge">
+                                                                    <lightning-icon icon-name="utility:down" size="xx-small" class="slds-var-m-right_xxx-small text-brand"></lightning-icon>
+                                                                    Continuação da Solução Proposta
+                                                                </span>
+                                                                <span class="narrative-connector-line"></span>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
                                             </div>
                                         </template>
+
+                                        <!-- CABEÇALHO DE ENCERRAMENTO COMERCIAL EXECUTIVO -->
+                                        <div class="commercial-closing-header slds-var-m-bottom_medium">
+                                            <div class="closing-header-pill">PROPOSTA COMERCIAL &bull; ENCERRAMENTO</div>
+                                            <div class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-end">
+                                                <div>
+                                                    <h3 class="closing-title">Resumo Comercial Executivo &amp; Condições de Investimento</h3>
+                                                    <p class="closing-subtitle text-muted">Valores consolidados de CAPEX, OPEX recorrente, distribuição por categoria de escopo e homologação.</p>
+                                                </div>
+                                                <div class="closing-tag slds-badge slds-badge_lightest">Cenário: {activeScenarioTitle}</div>
+                                            </div>
+                                        </div>
 
                                         <!-- DASHBOARD DE INVESTIMENTO -->
                                         <div class="exec-kpi-grid slds-grid slds-wrap slds-gutters slds-var-m-bottom_medium">
