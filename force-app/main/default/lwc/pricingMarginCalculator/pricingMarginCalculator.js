@@ -75,7 +75,7 @@ const DEFAULT_MATERIALS_CONFIG = {
             url: 'https://mv.com.br/pt-br/solucoes/erp-saude',
             embedOrContent: '• Gestão Avançada de Suprimentos & OPME: Rastreabilidade unitária por lote e validade com conciliação automática de consignados.\n• Custeio Preciso por Paciente: Metodologias de absorção e ABC para identificação das margens reais de procedimentos e convênios.\n• Faturamento & Governança Fiscal: Automatização do espelho de faturamento e integração nativa com SPED e obrigações fiscais.',
             badgeClass: 'badge-vertical badge-erp',
-            active: true,
+            active: false,
             isCustomized: false
         },
         {
