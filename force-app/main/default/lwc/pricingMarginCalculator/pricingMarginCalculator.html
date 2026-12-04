@@ -615,7 +615,7 @@
                                         <lightning-button label="Gerenciar Materiais" icon-name="utility:settings" size="x-small" variant="base" onclick={handleOpenMaterialsModal}></lightning-button>
                                     </div>
                                     <div class="slds-text-body_small text-muted slds-var-m-bottom_xx-small">
-                                        Clique no botão de qualquer bloco para ativar ou ocultar da narrativa. Os blocos ativos entram em sequência contínua (Institucional MV &rarr; Verticais &rarr; Resumo Executivo).
+                                        Clique no botão de qualquer bloco para ativar ou ocultar. Os blocos ativos entram como <strong>slides executivos visuais</strong> (com pilares de valor e conexão com a cotação) na proposta final e exportações (PDF/HTML).
                                     </div>
                                     <div class="sections-toggle-grid slds-grid slds-wrap slds-gutters_xx-small">
                                         <template for:each={presentationSectionsControlList} for:item="sec">
@@ -1010,25 +1010,72 @@
                                                             </button>
                                                         </div>
 
-                                                        <!-- FOLHA EDITORIAL CONTÍNUA DO BLOCO -->
-                                                        <div class="narrative-editorial-sheet slds-box slds-var-p-around_medium">
-                                                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_x-small">
-                                                                <span class={mat.badgeClass}>{mat.badgeText}</span>
-                                                                <span class="narrative-chapter-tag">{mat.displayOrderText}</span>
+                                                        <!-- FOLHA EDITORIAL / SLIDE EXECUTIVO DO BLOCO -->
+                                                        <div class="slide-executive-card slds-box slds-var-p-around_medium">
+                                                            <!-- CABEÇALHO DO SLIDE: TAGS E IDENTIFICADOR -->
+                                                            <div class="slide-card-header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-var-m-bottom_small">
+                                                                <div class="slds-grid slds-grid_vertical-align-center slds-wrap">
+                                                                    <span class={mat.badgeClass}>{mat.badgeText}</span>
+                                                                    <span class={mat.scopeDetails.badgeScopeClass}>{mat.scopeDetails.badgeScope}</span>
+                                                                </div>
+                                                                <div class="slide-number-badge">
+                                                                    <lightning-icon icon-name="utility:presentation" size="xx-small" class="slds-var-m-right_xxx-small text-muted"></lightning-icon>
+                                                                    <span>{mat.displayOrderText} &bull; Slide Executivo</span>
+                                                                </div>
                                                             </div>
 
-                                                            <h3 class="narrative-section-title slds-var-m-bottom_xx-small">{mat.title}</h3>
-                                                            <p class="narrative-subtitle-text slds-var-m-bottom_small">{mat.subtitle}</p>
+                                                            <!-- TÍTULO E SUBTÍTULO DO SLIDE -->
+                                                            <div class="slide-hero-block slds-var-m-bottom_small">
+                                                                <h3 class="slide-card-title">{mat.title}</h3>
+                                                                <template if:true={mat.subtitle}>
+                                                                    <p class="slide-card-subtitle">{mat.subtitle}</p>
+                                                                </template>
+                                                            </div>
 
-                                                            <template if:true={mat.embedOrContent}>
-                                                                <div class="narrative-body-paragraph slds-var-m-bottom_small">
-                                                                    {mat.embedOrContent}
+                                                            <!-- GRID VISUAL DE PILARES / CARDS DE VALOR -->
+                                                            <template if:true={mat.hasPillars}>
+                                                                <div class="slide-pillars-grid slds-grid slds-wrap slds-gutters_x-small slds-var-m-bottom_small">
+                                                                    <template for:each={mat.pillars} for:item="pillar">
+                                                                        <div key={pillar.id} class="slds-col slds-size_1-of-1 slds-medium-size_6-of-12 slds-var-m-bottom_x-small">
+                                                                            <div class="slide-pillar-card">
+                                                                                <div class="slide-pillar-header slds-grid slds-grid_vertical-align-center slds-var-m-bottom_xx-small">
+                                                                                    <lightning-icon icon-name={pillar.iconName} size="xx-small" class="slide-pillar-icon slds-var-m-right_xx-small"></lightning-icon>
+                                                                                    <span class="slide-pillar-title">{pillar.title}</span>
+                                                                                </div>
+                                                                                <p class="slide-pillar-desc">{pillar.desc}</p>
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
                                                                 </div>
                                                             </template>
 
+                                                            <!-- CALLOUT DE CONEXÃO COM O ESCOPO ORÇADO E NÚMEROS DA COTAÇÃO -->
+                                                            <div class="slide-scope-callout slds-var-m-bottom_small">
+                                                                <template if:true={mat.scopeDetails.showFinancials}>
+                                                                    <div class="slide-financial-callout slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center">
+                                                                        <div class="slds-grid slds-grid_vertical-align-center">
+                                                                            <lightning-icon icon-name="utility:check" size="xx-small" class="slds-var-m-right_xx-small text-brand"></lightning-icon>
+                                                                            <div>
+                                                                                <span class="slide-scope-note-bold">{mat.scopeDetails.summaryNote}</span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="slide-scope-financial-tags slds-grid slds-var-m-top_xxx-small">
+                                                                            <span class="scope-kpi-chip capex-chip">CAPEX: <strong>{mat.scopeDetails.capexFormatted}</strong></span>
+                                                                            <span class="scope-kpi-chip opex-chip">OPEX: <strong>{mat.scopeDetails.opexFormatted}</strong></span>
+                                                                        </div>
+                                                                    </div>
+                                                                </template>
+                                                                <template if:false={mat.scopeDetails.showFinancials}>
+                                                                    <div class="slide-context-callout slds-grid slds-grid_vertical-align-center">
+                                                                        <lightning-icon icon-name="utility:info" size="xx-small" class="slds-var-m-right_xx-small text-muted"></lightning-icon>
+                                                                        <span class="slide-scope-context-note">{mat.scopeDetails.summaryNote}</span>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+
                                                             <!-- REFERÊNCIAS DISCRETAS (SEM BOTÕES GIGANTES QUE QUEBRAM A LEITURA) -->
                                                             <template if:true={mat.hasReference}>
-                                                                <div class="narrative-reference-bar slds-grid slds-grid_vertical-align-center slds-wrap slds-var-p-around_xx-small slds-var-m-top_small">
+                                                                <div class="slide-reference-footer slds-grid slds-grid_vertical-align-center slds-wrap slds-var-p-around_xx-small">
                                                                     <template if:true={mat.hasFile}>
                                                                         <div class="narrative-attachment-item slds-grid slds-grid_vertical-align-center slds-var-m-right_medium">
                                                                             <lightning-icon icon-name="doctype:attachment" size="x-small" class="slds-var-m-right_xx-small"></lightning-icon>
@@ -1038,7 +1085,7 @@
                                                                     <template if:true={mat.hasUrl}>
                                                                         <a href={mat.url} target="_blank" class="narrative-link-pill slds-grid slds-grid_vertical-align-center">
                                                                             <lightning-icon icon-name="utility:link" size="xx-small" class="slds-var-m-right_xx-small"></lightning-icon>
-                                                                            <span>Material de Apoio Online &rarr;</span>
+                                                                            <span>Material Online Oficial &rarr;</span>
                                                                         </a>
                                                                     </template>
                                                                 </div>

@@ -1008,12 +1008,119 @@ export default class PricingMarginCalculator extends LightningElement {
         return sections;
     }
 
+    _parseMaterialPillars(content) {
+        if (!content) return [];
+        const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        const iconList = [
+            'utility:shield',
+            'utility:chart',
+            'utility:standard_objects',
+            'utility:layers',
+            'utility:favorite',
+            'utility:approval'
+        ];
+        return lines.map((line, idx) => {
+            let clean = line.replace(/^[•\-\*]\s*/, '').trim();
+            let title = '';
+            let desc = clean;
+            if (clean.includes(':')) {
+                const parts = clean.split(':');
+                title = parts[0].trim();
+                desc = parts.slice(1).join(':').trim();
+            } else {
+                title = `Destaque ${idx + 1}`;
+            }
+            return {
+                id: `pillar_${idx}`,
+                index: idx + 1,
+                title,
+                desc,
+                iconName: iconList[idx % iconList.length]
+            };
+        });
+    }
+
+    _getVerticalScopeDetails(verticalKey, isMvStandard) {
+        const items = this.currentItems || [];
+        if (isMvStandard) {
+            const totalCapex = this.activeSummary?.contractedCapexFormatted || 'R$ 0,00';
+            const totalOpex = this.activeSummary?.contractedOpexFormatted || 'R$ 0,00';
+            return {
+                hasProducts: false,
+                isInstitutional: true,
+                showFinancials: true,
+                badgeScope: 'Abertura Institucional & Ecossistema MV',
+                badgeScopeClass: 'badge-scope-inst',
+                itemsCount: items.length,
+                capexFormatted: totalCapex,
+                opexFormatted: totalOpex,
+                summaryNote: 'Fundação sólida com governança, segurança em nuvem e ecossistema integrado para a saúde.',
+                highlightText: `${items.length} produto(s) no escopo geral da proposta`
+            };
+        }
+
+        const key = (verticalKey || '').toLowerCase();
+        const matchedItems = items.filter(it => {
+            const text = `${it.effectiveName || ''} ${it.name || ''} ${it.originalProductName || ''}`.toLowerCase();
+            if (key === 'hospitalar') {
+                return text.includes('cmexx') || text.includes('soul') || text.includes('hospital') || text.includes('leito') || text.includes('pep') || text.includes('clinico') || text.includes('assistencial');
+            }
+            if (key === 'erp_corporativo') {
+                return text.includes('erp') || text.includes('suprimento') || text.includes('faturamento') || text.includes('custo') || text.includes('financeiro') || text.includes('backoffice') || text.includes('fiscal') || text.includes('estoque');
+            }
+            if (key === 'telemedicina') {
+                return text.includes('telemedicina') || text.includes('teleconsulta') || text.includes('prescrição') || text.includes('paciente');
+            }
+            if (key === 'diagnosticos') {
+                return text.includes('diagnostico') || text.includes('sadt') || text.includes('pacs') || text.includes('ris') || text.includes('laudo') || text.includes('laboratorio');
+            }
+            if (key === 'operadoras') {
+                return text.includes('operadora') || text.includes('tiss') || text.includes('tuss') || text.includes('autorizador') || text.includes('regulação');
+            }
+            if (key === 'saude_publica') {
+                return text.includes('publica') || text.includes('sus') || text.includes('ubs') || text.includes('municip');
+            }
+            return false;
+        });
+
+        const hasProducts = matchedItems.length > 0;
+        let capex = 0;
+        let opex = 0;
+        matchedItems.forEach(it => {
+            const price = Number(it.totalPrice || 0);
+            if (it.isOpex) {
+                opex += price;
+            } else {
+                capex += price;
+            }
+        });
+
+        const itemNames = matchedItems.map(it => it.effectiveName || it.name).slice(0, 4);
+
+        return {
+            hasProducts,
+            isInstitutional: false,
+            showFinancials: hasProducts,
+            badgeScope: hasProducts ? 'Escopo Contratado na Proposta' : 'Contexto do Ecossistema / Expansão Futura',
+            badgeScopeClass: hasProducts ? 'badge-scope-contracted' : 'badge-scope-context',
+            itemsCount: matchedItems.length,
+            capexFormatted: this.formatCurrency(capex),
+            opexFormatted: this.formatCurrency(opex) + (opex > 0 ? '/mês' : ''),
+            itemNames: itemNames.join(', '),
+            summaryNote: hasProducts 
+                ? `Módulos orçados na proposta: ${itemNames.join(', ')}.`
+                : 'Módulos estratégicos do ecossistema disponíveis para ativação complementar sem impacto financeiro imediato.',
+            highlightText: hasProducts ? `${matchedItems.length} módulo(s) orçado(s)` : 'Solução complementar'
+        };
+    }
+
     get activeMaterialsForPresentation() {
         const rawList = [];
         const def = this.materialsConfig?.defaultMvMaterial;
         if (def && def.active !== false) {
             rawList.push({
                 ...def,
+                verticalKey: 'institucional',
                 isMvStandard: true,
                 badgeClass: 'badge-mv-standard',
                 badgeText: 'Institucional MV',
@@ -1039,14 +1146,20 @@ export default class PricingMarginCalculator extends LightningElement {
         const total = rawList.length;
         return rawList.map((item, idx) => {
             const displayOrder = idx + 1;
+            const pillars = this._parseMaterialPillars(item.embedOrContent);
+            const scopeDetails = this._getVerticalScopeDetails(item.verticalKey || item.id, item.isMvStandard);
             return {
                 ...item,
                 displayOrder,
                 displayOrderText: `Anexo #${displayOrder}`,
+                slideTitleTag: `Slide Executivo #${displayOrder}`,
                 partText: `Parte ${displayOrder} de ${total}`,
                 isFirst: idx === 0,
                 isLast: idx === total - 1,
-                hasReference: Boolean(item.fileName || item.url)
+                hasReference: Boolean(item.fileName || item.url),
+                pillars,
+                hasPillars: pillars.length > 0,
+                scopeDetails
             };
         });
     }
@@ -2103,23 +2216,69 @@ ${this.presentationState.notes}
         const materialsFlowHtml = activeMats.map(m => {
             const isMv = m.isMvStandard;
             const borderCol = isMv ? '#008c77' : '#214b63';
-            const bgCol = isMv ? '#f4faf9' : '#f8fafc';
             const badgeBg = isMv ? '#008c77' : '#214b63';
-            const fileHtml = m.fileName ? `<div style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: #e0f2f1; color: #004d40; padding: 4px 10px; border-radius: 4px; font-weight: 600;">&#128206; Anexo: <strong>${m.fileName}</strong> ${m.fileSize ? `(${m.fileSize})` : ''}</div>` : '';
-            const linkHtml = m.url ? `<a href="${m.url}" target="_blank" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600; padding: 4px 10px; background: #ffffff; border: 1px solid #d8e6e4; border-radius: 4px;">&#128279; Material Online &rarr;</a>` : '';
-            const desc = m.embedOrContent || m.subtitle || '';
+            const scope = m.scopeDetails || {};
+            const scopeBadgeBg = scope.hasProducts ? '#059669' : (isMv ? '#0d9488' : '#64748b');
+
+            const fileHtml = m.fileName ? `
+                <div style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; background: #e0f2f1; color: #004d40; padding: 4px 10px; border-radius: 4px; font-weight: 600;">
+                    &#128206; Anexo: <strong>${m.fileName}</strong> ${m.fileSize ? `(${m.fileSize})` : ''}
+                </div>` : '';
+            const linkHtml = m.url ? `
+                <a href="${m.url}" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #008c77; text-decoration: none; font-weight: 600; padding: 4px 10px; background: #ffffff; border: 1px solid #d8e6e4; border-radius: 4px;">
+                    &#128279; Material Online Oficial &rarr;
+                </a>` : '';
+
+            const pillarsHtml = (m.pillars || []).map(p => `
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid ${borderCol}; border-radius: 6px; padding: 10px 12px; box-sizing: border-box; flex: 1 1 calc(50% - 10px); min-width: 240px;">
+                    <div style="font-size: 11.5px; font-weight: 700; color: #1e293b; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;">
+                        <span style="color: ${borderCol}; font-weight: 900;">&bull;</span> ${p.title}
+                    </div>
+                    <div style="font-size: 11px; color: #475569; line-height: 1.45; text-align: justify;">
+                        ${p.desc}
+                    </div>
+                </div>
+            `).join('');
+
+            const scopeCalloutHtml = scope.showFinancials ? `
+                <div style="margin-top: 12px; padding: 10px 14px; background: #f0fdf9; border: 1px solid #99f6e4; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="font-size: 11px; color: #0f766e; font-weight: 600;">
+                        &#10003; ${scope.summaryNote}
+                    </div>
+                    <div style="display: flex; gap: 14px; font-size: 11.5px;">
+                        <span style="color: #214b63; font-weight: 700;">CAPEX: <strong>${scope.capexFormatted}</strong></span>
+                        <span style="color: #008c77; font-weight: 700;">OPEX: <strong>${scope.opexFormatted}</strong></span>
+                    </div>
+                </div>
+            ` : `
+                <div style="margin-top: 12px; padding: 8px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 11px; color: #64748b;">
+                    &#9432; ${scope.summaryNote}
+                </div>
+            `;
 
             return `
-                <div style="border: 1px solid #d8e6e4; border-left: 5px solid ${borderCol}; border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; background: ${bgCol}; page-break-inside: avoid;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <span style="background: ${badgeBg}; color: #ffffff; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">${m.badgeText}</span>
-                        <span style="font-size: 11px; color: #718894; font-weight: 700; background: #ffffff; padding: 2px 8px; border-radius: 4px; border: 1px solid #e2eceb;">${m.displayOrderText}</span>
+                <div class="slide-executive-card" style="border: 1px solid #cbd5e1; border-top: 4px solid ${borderCol}; border-radius: 8px; padding: 20px 22px; margin-bottom: 22px; background: #ffffff; page-break-inside: avoid; break-inside: avoid; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="background: ${badgeBg}; color: #ffffff; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">${m.badgeText}</span>
+                            <span style="background: ${scopeBadgeBg}; color: #ffffff; font-size: 9.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 10px; letter-spacing: 0.3px;">${scope.badgeScope}</span>
+                        </div>
+                        <span style="font-size: 11px; color: #64748b; font-weight: 700; background: #f8fafc; padding: 2px 8px; border-radius: 4px; border: 1px solid #e2e8f0;">${m.displayOrderText} &bull; Slide Executivo</span>
                     </div>
-                    <div style="font-size: 16px; font-weight: 800; color: #162e3d; margin-bottom: 6px; letter-spacing: -0.2px;">${m.title}</div>
-                    ${m.subtitle ? `<div style="font-size: 12px; color: #5a7382; font-style: italic; margin-bottom: 8px;">${m.subtitle}</div>` : ''}
-                    ${desc ? `<div style="font-size: 12.5px; color: #2a414e; line-height: 1.55; margin-bottom: 10px; text-align: justify;">${desc}</div>` : ''}
+                    
+                    <div style="font-size: 16.5px; font-weight: 800; color: #0f172a; margin-bottom: 4px; letter-spacing: -0.2px;">${m.title}</div>
+                    ${m.subtitle ? `<div style="font-size: 12px; color: #64748b; font-style: italic; margin-bottom: 12px;">${m.subtitle}</div>` : ''}
+                    
+                    ${m.pillars && m.pillars.length > 0 ? `
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                            ${pillarsHtml}
+                        </div>
+                    ` : ''}
+
+                    ${scopeCalloutHtml}
+
                     ${(fileHtml || linkHtml) ? `
-                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px dashed #d1e2e0;">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; margin-top: 12px; border-top: 1px dashed #e2e8f0;">
                             ${fileHtml}
                             ${linkHtml}
                         </div>
@@ -2129,12 +2288,12 @@ ${this.presentationState.notes}
         }).join('');
 
         const materialsSectionHtml = activeMats.length > 0 ? `
-            <div style="margin-bottom: 24px;">
-                <div style="font-size: 11px; font-weight: 700; color: #008c77; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;">Apresentação da Solução &amp; Narrativa Técnica</div>
-                <div style="font-size: 16px; font-weight: 800; color: #214b63; margin-bottom: 14px; border-bottom: 2px solid #008c77; padding-bottom: 6px;">Soluções Integradas MV Propostas para o Projeto</div>
+            <div style="margin-bottom: 26px;">
+                <div style="font-size: 11px; font-weight: 700; color: #008c77; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;">Apresentação Executiva da Solução</div>
+                <div style="font-size: 17px; font-weight: 800; color: #214b63; margin-bottom: 14px; border-bottom: 2px solid #008c77; padding-bottom: 6px;">Slides &amp; Soluções Integradas MV Propostas para o Projeto</div>
                 ${materialsFlowHtml}
             </div>
-            <div style="margin-top: 24px; margin-bottom: 16px; border-top: 2px solid #214b63; padding-top: 12px;">
+            <div style="margin-top: 26px; margin-bottom: 16px; border-top: 2px solid #214b63; padding-top: 14px; page-break-before: auto;">
                 <div style="font-size: 11px; font-weight: 700; color: #214b63; text-transform: uppercase; letter-spacing: 0.8px;">Encerramento da Proposta</div>
                 <div style="font-size: 18px; font-weight: 800; color: #162e3d; margin-bottom: 4px;">Resumo Comercial Executivo &amp; Condições de Investimento</div>
                 <div style="font-size: 11.5px; color: #5a7382; margin-bottom: 12px;">Valores consolidados de CAPEX, OPEX e distribuição por categoria de escopo.</div>
@@ -2467,6 +2626,10 @@ ${this.presentationState.notes}
             .no-print { display: none !important; }
             body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
             .page-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; max-width: 100% !important; }
+            .slide-executive-card, .kpi-grid, .section-heading, table, .columns-grid, .signatures-grid {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
             @page {
                 size: A4 portrait;
                 margin: 12mm 15mm 12mm 15mm;

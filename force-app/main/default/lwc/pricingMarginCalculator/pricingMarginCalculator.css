@@ -1358,6 +1358,196 @@
     color: #214b63;
 }
 
+/* ========================================================
+   SLIDES EXECUTIVOS VISUAIS (APRESENTAÇÃO CONTÍNUA)
+   ======================================================== */
+.slide-executive-card {
+    background: #ffffff;
+    border: 1px solid #d8e6e4;
+    border-top: 4px solid #008c77;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(33, 75, 99, 0.05);
+    margin-bottom: 20px;
+    position: relative;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+}
+
+.slide-card-header {
+    border-bottom: 1px solid #eef3f5;
+    padding-bottom: 8px;
+}
+
+.slide-number-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #5a7382;
+    background: #f7fafb;
+    border: 1px solid #dce8ec;
+    border-radius: 4px;
+    padding: 2px 8px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.badge-scope-inst {
+    background: #008c77;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    margin-left: 6px;
+}
+
+.badge-scope-contracted {
+    background: #059669;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    margin-left: 6px;
+}
+
+.badge-scope-context {
+    background: #64748b;
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    margin-left: 6px;
+}
+
+.slide-hero-block {
+    margin-top: 4px;
+}
+
+.slide-card-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #162e3d;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.2px;
+}
+
+.slide-card-subtitle {
+    font-size: 0.8rem;
+    color: #5a7382;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.slide-pillars-grid {
+    margin-top: 10px;
+}
+
+.slide-pillar-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #008c77;
+    border-radius: 6px;
+    padding: 10px 12px;
+    height: 100%;
+    box-sizing: border-box;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.slide-pillar-card:hover {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.slide-pillar-header {
+    display: flex;
+    align-items: center;
+}
+
+.slide-pillar-icon {
+    --sds-c-icon-color-foreground-default: #008c77;
+}
+
+.slide-pillar-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.25;
+}
+
+.slide-pillar-desc {
+    font-size: 0.75rem;
+    color: #475569;
+    line-height: 1.45;
+    margin: 0;
+    text-align: justify;
+}
+
+.slide-scope-callout {
+    margin-top: 8px;
+}
+
+.slide-financial-callout {
+    background: #f0fdf9;
+    border: 1px solid #99f6e4;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.slide-scope-note-bold {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #0f766e;
+}
+
+.slide-scope-financial-tags {
+    display: inline-flex;
+    gap: 8px;
+}
+
+.scope-kpi-chip {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.capex-chip {
+    background: #eef2f5;
+    color: #214b63;
+    border: 1px solid #cbd5e1;
+}
+
+.opex-chip {
+    background: #e6f4f2;
+    color: #008c77;
+    border: 1px solid #a7f3d0;
+}
+
+.slide-context-callout {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+.slide-scope-context-note {
+    font-size: 0.74rem;
+    color: #64748b;
+    font-style: italic;
+}
+
+.slide-reference-footer {
+    border-top: 1px dashed #dce8ec;
+    padding-top: 8px;
+    margin-top: 8px;
+}
+
 @media print {
     .no-print,
     .sections-control-panel,
@@ -1368,7 +1558,11 @@
     }
 
     .presentation-continuous-flow,
-    .narrative-editorial-sheet {
+    .slide-executive-card,
+    .narrative-editorial-sheet,
+    .commercial-closing-header,
+    .exec-kpi-grid,
+    .exec-table-wrapper {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
     }
