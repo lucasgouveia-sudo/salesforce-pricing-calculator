@@ -1548,6 +1548,13 @@
     margin-top: 8px;
 }
 
+.presentation-page-badge {
+    background-color: #214b63;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
 @media print {
     .no-print,
     .sections-control-panel,
@@ -1565,6 +1572,18 @@
     .exec-table-wrapper {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
+    }
+
+    .presentation-page-card {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: always !important;
+        break-after: page !important;
+    }
+
+    .closing-page-break {
+        page-break-before: always !important;
+        break-before: page !important;
     }
 }
 
